@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Python / Colab local artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+lesson_cards_generated.json
+
+# Secrets / local env
+.env
+.env.*

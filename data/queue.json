@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "items": [
+    {
+      "entry_id": "ent_20261220_001",
+      "created_at": "2026-12-20T14:30:00+09:00",
+      "stage_id": 6,
+      "source_type": "ocr",
+      "raw_text": "Please meet back at the bus at 3:15 PM.",
+      "user_memo": "ツアーガイドの集合案内が聞き取れなかった",
+      "location_tag": "tour_bus",
+      "status": "pending"
+    }
+  ]
+}

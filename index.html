@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E3A5F" />
+  <meta name="description" content="自分専用の旅行英会話PWA。Stage 1〜8の教室マップと旅先メモでオフラインでも学習できます。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TravelEng" />
+  <title>Travel English PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <span class="brand-mark" aria-hidden="true">✈️</span>
+        <div>
+          <h1 class="brand-title">Travel English</h1>
+          <p id="header-subtitle" class="brand-subtitle">Stage 1〜8 教室マップ</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="offline-badge" class="status-pill status-offline hidden" role="status">オフライン</span>
+        <span id="progress-pill" class="status-pill status-progress" aria-label="クリア進捗">0 / 0</span>
+      </div>
+    </header>
+
+    <main id="app-main" class="app-main" tabindex="-1">
+      <div class="loading-state">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p>レッスンデータを準備しています...</p>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <nav class="tab-bar" aria-label="メインナビゲーション">
+      <button type="button" class="tab-btn active" data-tab="home" aria-current="page">
+        <span class="tab-icon" aria-hidden="true">🏫</span>
+        <span class="tab-label">ホーム</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="lesson">
+        <span class="tab-icon" aria-hidden="true">📖</span>
+        <span class="tab-label">レッスン</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="notes">
+        <span class="tab-icon-wrap">
+          <span class="tab-icon" aria-hidden="true">📝</span>
+          <span id="notes-tab-badge" class="tab-badge hidden">0</span>
+        </span>
+        <span class="tab-label">マイ旅ノート</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="data">
+        <span class="tab-icon" aria-hidden="true">📦</span>
+        <span class="tab-label">データ管理</span>
+      </button>
+    </nav>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

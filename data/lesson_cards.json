@@ -1,0 +1,501 @@
+{
+  "schema_version": "1.0",
+  "cards": [
+    {
+      "card_id": "card_20261220_s1_01",
+      "entry_id": null,
+      "stage_id": 1,
+      "created_at": "2026-12-20T21:00:00+09:00",
+      "phrase_en": "I'm here for sightseeing for five days.",
+      "katakana_hint": "アイム ヒア フォー サイトシーイング フォー ファイヴ デイズ",
+      "simple_ja": "観光で5日間滞在します。",
+      "emergency_words": "Sightseeing. Five days.",
+      "safety_reaction": {
+        "phrase_en": "Sorry, could you say that slowly?",
+        "tip_ja": "入国審査で聞き取れなくても黙らず、笑顔でゆっくりお願いすれば言い直してくれます"
+      },
+      "quiz": {
+        "question_ja": "入国審査で「観光で来ています」と伝える自然な一言は？",
+        "choices": [
+          "I'm here for sightseeing.",
+          "I want to check out.",
+          "Where is the receipt?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「I'm here for sightseeing.」が入国審査の定番です。短く「Sightseeing.」だけでも通じます。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Enjoy your stay!",
+        "reply_hint_en": "Thank you! I'm excited to be here.",
+        "reply_hint_ja": "ありがとう！ここに来られてワクワクしています。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s1_02",
+      "entry_id": null,
+      "stage_id": 1,
+      "created_at": "2026-12-20T21:01:00+09:00",
+      "phrase_en": "Excuse me, where is the baggage claim?",
+      "katakana_hint": "エクスキューズ ミー、ウェア イズ ザ バゲッジ クレイム？",
+      "simple_ja": "すみません、手荷物受取所はどこですか？",
+      "emergency_words": "Baggage claim? Exit?",
+      "safety_reaction": {
+        "phrase_en": "That way? Thank you!",
+        "tip_ja": "指差しながら「That way?」と確認すると、方向の勘違いを防げます"
+      },
+      "quiz": {
+        "question_ja": "空港で「預け荷物の受取所」を指す英語はどれ？",
+        "choices": [
+          "Boarding gate",
+          "Baggage claim",
+          "Duty free"
+        ],
+        "answer_index": 1,
+        "explanation_ja": "Baggage claim が手荷物受取所です。空港の案内板でも頻出します。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Long flight today?",
+        "reply_hint_en": "Yes, about ten hours, so I'm ready for coffee!",
+        "reply_hint_ja": "はい、10時間ほどだったのでコーヒーが飲みたいです！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s2_01",
+      "entry_id": null,
+      "stage_id": 2,
+      "created_at": "2026-12-20T21:02:00+09:00",
+      "phrase_en": "Does this train stop at Central Station?",
+      "katakana_hint": "ダズ ディス トレイン ストップ アット セントラル ステーション？",
+      "simple_ja": "この電車はセントラル駅に止まりますか？",
+      "emergency_words": "Central Station? This train?",
+      "safety_reaction": {
+        "phrase_en": "Got it, thank you!",
+        "tip_ja": "Yes/No が分かったら「Got it!」で素早く返して乗車しましょう"
+      },
+      "quiz": {
+        "question_ja": "「この電車は〜駅に止まりますか？」の出だしとして正しいのは？",
+        "choices": [
+          "Does this train stop at...",
+          "Can I buy this train...",
+          "How tall is this train..."
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「Does this train stop at + 駅名?」はバスなら train を bus に変えるだけで応用できます。"
+      },
+      "small_talk_branch": {
+        "partner_en": "First time visiting the city?",
+        "reply_hint_en": "Yes, the subway is a bit tricky, thanks for helping!",
+        "reply_hint_ja": "はい、地下鉄が少し難しくて…助けてくれてありがとう！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s2_02",
+      "entry_id": null,
+      "stage_id": 2,
+      "created_at": "2026-12-20T21:03:00+09:00",
+      "phrase_en": "Could you take me to this address, please?",
+      "katakana_hint": "クッジュー テイク ミー トゥ ディス アドレス、プリーズ？",
+      "simple_ja": "この住所までお願いできますか？",
+      "emergency_words": "Here, please. Card OK?",
+      "safety_reaction": {
+        "phrase_en": "Here is fine, thank you!",
+        "tip_ja": "降りたい場所に着いたら「Here is fine!」の一言でスムーズに停めてもらえます"
+      },
+      "quiz": {
+        "question_ja": "スマホの地図を見せながら「ここまでお願いします」と伝えるフレーズは？",
+        "choices": [
+          "Could you take me to this address?",
+          "Could you make this coffee?",
+          "Could you open this bag?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「take me to 〜」は「〜へ連れて行って」の定番表現。画面を見せれば確実に伝わります。"
+      },
+      "small_talk_branch": {
+        "partner_en": "The weather is really nice today, isn't it?",
+        "reply_hint_en": "Yes, perfect weather for walking around!",
+        "reply_hint_ja": "はい、街歩きにぴったりの天気ですね！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s3_01",
+      "entry_id": null,
+      "stage_id": 3,
+      "created_at": "2026-12-20T21:04:00+09:00",
+      "phrase_en": "Can you keep my luggage until 5 PM?",
+      "katakana_hint": "キャン ユー キープ マイ ラゲッジ アンティル ファイヴ ピーエム？",
+      "simple_ja": "夕方5時まで荷物を預かっていただけますか？",
+      "emergency_words": "Keep luggage? Until five.",
+      "safety_reaction": {
+        "phrase_en": "Sure, I'll be back around five.",
+        "tip_ja": "預かり証（タグ）をもらったら紛失防止にスマホで写真を撮っておくと安心です"
+      },
+      "quiz": {
+        "question_ja": "ホテルのフロントで「荷物を預かってもらえますか？」と頼む表現は？",
+        "choices": [
+          "Can you keep my luggage?",
+          "Can I sell my luggage?",
+          "Where is my lunch?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「keep my luggage」や「hold my bags」でチェックイン前後の荷物預かりをお願いできます。"
+      },
+      "small_talk_branch": {
+        "partner_en": "How was your stay with us?",
+        "reply_hint_en": "It was wonderful! The room was super comfortable.",
+        "reply_hint_ja": "最高でした！お部屋がとても快適でした。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s3_02",
+      "entry_id": null,
+      "stage_id": 3,
+      "created_at": "2026-12-20T21:05:00+09:00",
+      "phrase_en": "The Wi-Fi in my room isn't working.",
+      "katakana_hint": "ザ ワイファイ イン マイ ルーム イズント ワーキング",
+      "simple_ja": "部屋のWi-Fiがつながりません。",
+      "emergency_words": "Wi-Fi not working. Room 402.",
+      "safety_reaction": {
+        "phrase_en": "Thank you, I appreciate your help.",
+        "tip_ja": "「isn't working」はシャワー・エアコン・カードキーなど設備全般に使えます"
+      },
+      "quiz": {
+        "question_ja": "ホテルで「〜が動かない・使えない」と伝える万能表現は？",
+        "choices": [
+          "〜 isn't walking.",
+          "〜 isn't working.",
+          "〜 isn't eating."
+        ],
+        "answer_index": 1,
+        "explanation_ja": "機械や設備の不具合は「isn't working」が一番シンプルで確実に伝わります。"
+      },
+      "small_talk_branch": {
+        "partner_en": "All fixed! Let us know if you need anything else.",
+        "reply_hint_en": "That was so fast! Thanks a lot.",
+        "reply_hint_ja": "すごく早かったですね！本当に助かりました。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s4_01",
+      "entry_id": null,
+      "stage_id": 4,
+      "created_at": "2026-12-20T21:06:00+09:00",
+      "phrase_en": "Can I get an iced latte with oat milk and less ice?",
+      "katakana_hint": "キャナイ ゲット アン アイスト ラテ ウィズ オート ミルク アンド レス アイス？",
+      "simple_ja": "オーツミルクで氷少なめのアイスラテをいただけますか？",
+      "emergency_words": "Iced latte. Oat milk. Less ice.",
+      "safety_reaction": {
+        "phrase_en": "Regular size, to go please.",
+        "tip_ja": "注文後はサイズと「For here or to go?（店内か持ち帰りか）」を聞かれるのが定番です"
+      },
+      "quiz": {
+        "question_ja": "カフェで「氷少なめ」をお願いするときの英語は？",
+        "choices": [
+          "More ice",
+          "Hot ice",
+          "Less ice"
+        ],
+        "answer_index": 2,
+        "explanation_ja": "「less + 名詞」で「〜少なめ」。氷なしにしたいときは「No ice, please.」と言います。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Would you like to try a pastry with that?",
+        "reply_hint_en": "Sure! Which one is the most popular?",
+        "reply_hint_ja": "ぜひ！どれが一番人気ですか？"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s4_02",
+      "entry_id": null,
+      "stage_id": 4,
+      "created_at": "2026-12-20T21:07:00+09:00",
+      "phrase_en": "Could we have the check, please?",
+      "katakana_hint": "クッド ウィ ハヴ ザ チェック、プリーズ？",
+      "simple_ja": "お会計をお願いできますか？",
+      "emergency_words": "Check, please. Card OK?",
+      "safety_reaction": {
+        "phrase_en": "Everything was delicious!",
+        "tip_ja": "「How was everything?」と聞かれたらこの一言を笑顔で返せば満点です"
+      },
+      "quiz": {
+        "question_ja": "レストランで「お会計をお願いします」と伝える自然な表現は？",
+        "choices": [
+          "Could we have the check, please?",
+          "Could we have a chair, please?",
+          "Could we close the window, please?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "アメリカでは check、イギリスなどでは bill を使いますが、どちらでも通じます。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Did you enjoy the pasta?",
+        "reply_hint_en": "Yes, it was incredible! I'll come back again.",
+        "reply_hint_ja": "はい、絶品でした！また必ず来ます。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s5_01",
+      "entry_id": null,
+      "stage_id": 5,
+      "created_at": "2026-12-20T21:08:00+09:00",
+      "phrase_en": "Can I do tax-free shopping here?",
+      "katakana_hint": "キャナイ ドゥ タックスフリー ショッピング ヒア？",
+      "simple_ja": "ここで免税手続きはできますか？",
+      "emergency_words": "Tax-free? Here is my passport.",
+      "safety_reaction": {
+        "phrase_en": "No bag, thank you.",
+        "tip_ja": "レジで「Do you need a bag?」とほぼ毎回聞かれるので、不要なら即答できます"
+      },
+      "quiz": {
+        "question_ja": "お土産ショップで「免税」を尋ねるときの言葉はどれ？",
+        "choices": [
+          "Sugar-free",
+          "Tax-free",
+          "Hands-free"
+        ],
+        "answer_index": 1,
+        "explanation_ja": "「Tax-free」または「Tax refund」で免税手続きをお願いできます。パスポートを用意しておきましょう。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Are these gifts for someone special?",
+        "reply_hint_en": "Yes, souvenirs for my friends back in Japan!",
+        "reply_hint_ja": "はい、日本の友達へのお土産なんです！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s5_02",
+      "entry_id": null,
+      "stage_id": 5,
+      "created_at": "2026-12-20T21:09:00+09:00",
+      "phrase_en": "Do you have this in a medium?",
+      "katakana_hint": "ドゥ ユー ハヴ ディス イン ア ミディアム？",
+      "simple_ja": "これのMサイズはありますか？",
+      "emergency_words": "Medium size? Try this on?",
+      "safety_reaction": {
+        "phrase_en": "I'm just looking, thank you!",
+        "tip_ja": "店員さんに声をかけられたとき、まず落ち着いて見たいときの最強お守りフレーズです"
+      },
+      "quiz": {
+        "question_ja": "店員さんに「何かお探しですか？」と聞かれ「見ているだけです」と返す表現は？",
+        "choices": [
+          "I'm just looking, thank you.",
+          "I'm just running, thank you.",
+          "I'm just cooking, thank you."
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「I'm just looking, thank you.」は丁寧でフレンドリーに断れる定番表現です。"
+      },
+      "small_talk_branch": {
+        "partner_en": "That color looks great on you!",
+        "reply_hint_en": "Really? Thank you, I love this color too!",
+        "reply_hint_ja": "本当ですか？ありがとう、私もこの色が好きなんです！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_001",
+      "entry_id": "ent_20261220_001",
+      "stage_id": 6,
+      "created_at": "2026-12-20T21:00:00+09:00",
+      "phrase_en": "What time do we return?",
+      "katakana_hint": "ワット タイム ドゥ ウィ リターン？",
+      "simple_ja": "何時に戻りますか？",
+      "emergency_words": "Return? What time?",
+      "safety_reaction": {
+        "phrase_en": "Sorry, three fifteen?",
+        "tip_ja": "全部聞き取れなくても、数字だけオウム返しで確認すればOK"
+      },
+      "quiz": {
+        "question_ja": "ガイドに『3:15にバス集合』と言われました。確認する一言は？",
+        "choices": [
+          "Where is the bus?",
+          "Sorry, three fifteen?",
+          "How much is the bus?"
+        ],
+        "answer_index": 1,
+        "explanation_ja": "時間の確認なので数字を聞き返します。Whereは場所、How muchは料金です。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Are you enjoying the tour so far?",
+        "reply_hint_en": "Yes, it's amazing!",
+        "reply_hint_ja": "はい、すごく楽しいです！"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s6_02",
+      "entry_id": null,
+      "stage_id": 6,
+      "created_at": "2026-12-20T21:10:00+09:00",
+      "phrase_en": "Excuse me, could you take a photo for me?",
+      "katakana_hint": "エクスキューズ ミー、クッジュー テイク ア フォト フォー ミー？",
+      "simple_ja": "すみません、写真を撮っていただけますか？",
+      "emergency_words": "Photo, please? Press here.",
+      "safety_reaction": {
+        "phrase_en": "Thank you! Would you like one too?",
+        "tip_ja": "お返しに相手の写真を撮る提案をすると、旅先ならではの温かい交流が生まれます"
+      },
+      "quiz": {
+        "question_ja": "観光地で「写真を撮ってもらえますか？」と頼む自然な表現は？",
+        "choices": [
+          "Could you take a photo for me?",
+          "Could you buy a camera for me?",
+          "Could you draw a map for me?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "写真を撮るは「take a photo / take a picture」。スマホを見せながら頼めば一発で伝わります。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Here you go! Where are you visiting from?",
+        "reply_hint_en": "Thank you! I'm from Japan. How about you?",
+        "reply_hint_ja": "ありがとう！日本から来ました。あなたはどちらから？"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s7_01",
+      "entry_id": null,
+      "stage_id": 7,
+      "created_at": "2026-12-20T21:11:00+09:00",
+      "phrase_en": "I think I left my bag here earlier.",
+      "katakana_hint": "アイ シンク アイ レフト マイ バッグ ヒア アーリアー",
+      "simple_ja": "先ほどここにバッグを置き忘れたようです。",
+      "emergency_words": "Lost my bag. Black backpack. Help, please.",
+      "safety_reaction": {
+        "phrase_en": "Could you write that down for me?",
+        "tip_ja": "焦ると聞き取りにくくなるので、メモに書いてもらう・スマホで見せてもらうと確実です"
+      },
+      "quiz": {
+        "question_ja": "「バッグを置き忘れました」を伝える英語表現はどれ？",
+        "choices": [
+          "I sold my bag here.",
+          "I washed my bag here.",
+          "I left my bag here."
+        ],
+        "answer_index": 2,
+        "explanation_ja": "「leave（過去形 left）」には「置き忘れる」という意味があり、忘れ物相談で頻出します。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Good news, we found your bag behind the counter!",
+        "reply_hint_en": "What a relief! Thank you so much for keeping it safe.",
+        "reply_hint_ja": "本当にホッとしました！大切に保管してくださりありがとうございます。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s7_02",
+      "entry_id": null,
+      "stage_id": 7,
+      "created_at": "2026-12-20T21:12:00+09:00",
+      "phrase_en": "I have a headache. Do you have something for this?",
+      "katakana_hint": "アイ ハヴ ア ヘッドエイク。ドゥ ユー ハヴ サムシング フォー ディス？",
+      "simple_ja": "頭が痛いんです。これに効く薬はありますか？",
+      "emergency_words": "Headache. Medicine, please. No allergies.",
+      "safety_reaction": {
+        "phrase_en": "How many should I take?",
+        "tip_ja": "海外の市販薬は成分が強いことがあるため、服用量（何錠飲むか）は必ず確認しましょう"
+      },
+      "quiz": {
+        "question_ja": "薬局で「これに効く薬はありますか？」と尋ねる便利な表現は？",
+        "choices": [
+          "Do you have something for this?",
+          "Do you have a menu for this?",
+          "Do you have a ticket for this?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「something for 〜」で「〜に効くもの（薬）」。症状をジェスチャーで示しながらでも通じます。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Take one after a meal, and get well soon!",
+        "reply_hint_en": "Thanks a lot! I'll get some rest tonight.",
+        "reply_hint_ja": "ありがとうございます！今夜はゆっくり休みます。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s8_01",
+      "entry_id": null,
+      "stage_id": 8,
+      "created_at": "2026-12-20T21:13:00+09:00",
+      "phrase_en": "What's your favorite local food around here?",
+      "katakana_hint": "ワッツ ユア フェイヴァリット ローカル フード アラウンド ヒア？",
+      "simple_ja": "このあたりで一番おすすめの地元グルメは何ですか？",
+      "emergency_words": "Local food? Good restaurant?",
+      "safety_reaction": {
+        "phrase_en": "Sounds awesome! Could you show me on the map?",
+        "tip_ja": "店名が聞き取れなくても「地図で見せてもらえますか？」でスマホにピンを打ってもらえます"
+      },
+      "quiz": {
+        "question_ja": "地元の人に「おすすめの地元グルメは？」と気軽に聞く表現は？",
+        "choices": [
+          "What's your favorite local food around here?",
+          "When does the airport open around here?",
+          "Where is the luggage locker around here?"
+        ],
+        "answer_index": 0,
+        "explanation_ja": "「What's your favorite 〜?」は相手が楽しく答えられ、会話が盛り上がる鉄板フレーズです。"
+      },
+      "small_talk_branch": {
+        "partner_en": "You have to try the taco stand two blocks down!",
+        "reply_hint_en": "Ooh, I love tacos! Do I need a reservation?",
+        "reply_hint_ja": "わあ、タコス大好きです！予約は必要ですか？"
+      },
+      "image_prompt": null,
+      "image_url": null
+    },
+    {
+      "card_id": "card_20261220_s8_02",
+      "entry_id": null,
+      "stage_id": 8,
+      "created_at": "2026-12-20T21:14:00+09:00",
+      "phrase_en": "It was so nice talking to you! Have a great day.",
+      "katakana_hint": "イット ワズ ソー ナイス トーキング トゥ ユー！ハヴ ア グレイト デイ",
+      "simple_ja": "お話しできてとても楽しかったです！良い一日を。",
+      "emergency_words": "Nice talking! Have a good one!",
+      "safety_reaction": {
+        "phrase_en": "You too! Take care!",
+        "tip_ja": "「Have a nice day!」と言われたら、反射的に「You too!」と笑顔で返せれば自然です"
+      },
+      "quiz": {
+        "question_ja": "旅先で少し話した相手との別れ際に「話せて楽しかったです！」と伝える表現は？",
+        "choices": [
+          "It was so hard finding you!",
+          "It was so nice talking to you!",
+          "It was so late calling you!"
+        ],
+        "answer_index": 1,
+        "explanation_ja": "「It was so nice talking to you!」は初対面の相手との別れ際に最も好印象なフレーズです。"
+      },
+      "small_talk_branch": {
+        "partner_en": "Enjoy the rest of your trip!",
+        "reply_hint_en": "I definitely will! This city has been amazing.",
+        "reply_hint_ja": "もちろんです！この街は本当に最高です。"
+      },
+      "image_prompt": null,
+      "image_url": null
+    }
+  ]
+}
