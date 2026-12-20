@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-english-pwa-v5';
+const CACHE_NAME = 'travel-english-pwa-v6';
 
 const STATIC_ASSETS = [
   './',

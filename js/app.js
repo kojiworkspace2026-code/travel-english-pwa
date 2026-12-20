@@ -147,7 +147,7 @@ function updateHeaderAndChrome() {
     home: 'Stage 1〜8 教室マップ',
     lesson: lessonSubtitle,
     notes: '旅先の記録キュー',
-    data: 'JSONエクスポート / インポート',
+    data: 'JSON書き出し / 取り込み',
   };
   els.subtitle.textContent = subtitles[state.activeTab] || '';
 
@@ -247,7 +247,7 @@ function buildGoogleTranslateUrl(text) {
 }
 
 /* =========================================================
-   RENDER: SCREEN 1 — HOME (Classroom Map)
+   SCREEN 1: HOME (Stage 1-8 Classroom Map)
    ========================================================= */
 function renderHomeScreen() {
   const { total, cleared, uncleared, completedStages } = getOverallProgress();
@@ -259,30 +259,29 @@ function renderHomeScreen() {
   const stageCardsHtml = STAGES.map((stage) => {
     const prog = getStageProgress(stage.id);
     const pct = prog.total > 0 ? Math.round((prog.cleared / prog.total) * 100) : 0;
+    const stateClass = prog.total === 0 ? 'is-empty' : prog.complete ? 'is-complete' : 'has-cards';
     const badgeClass = prog.total === 0 ? 'empty' : prog.complete ? 'done' : 'progress';
     const badgeLabel =
       prog.total === 0
-        ? '0枚（未登録）'
+        ? '未追加 (0件)'
         : prog.complete
-          ? `✓ ${prog.cleared} / ${prog.total} クリア`
-          : `${prog.cleared} / ${prog.total} クリア`;
+          ? `✓ ${prog.cleared}/${prog.total} 完了`
+          : `${prog.cleared}/${prog.total} クリア`;
 
     return `
       <button
         type="button"
-        class="stage-card ${prog.complete ? 'is-complete' : ''} ${prog.total === 0 ? 'is-empty' : ''}"
+        class="stage-card ${stateClass}"
         data-action="open-stage"
         data-stage-id="${stage.id}"
       >
-        <div class="stage-avatar" aria-hidden="true">
-          <span class="stage-num-chip">S${stage.id}</span>
-          <span>${stage.icon}</span>
-        </div>
+        <div class="stage-avatar" aria-hidden="true">${stage.icon}</div>
         <div class="stage-info">
-          <div class="stage-title-row">
-            <h3 class="stage-name">${escapeHtml(stage.name_ja)}</h3>
+          <div class="stage-meta-row">
+            <span class="stage-num-label">Stage ${stage.id}</span>
             <span class="stage-badge ${badgeClass}">${badgeLabel}</span>
           </div>
+          <h3 class="stage-name">${escapeHtml(stage.name_ja)}</h3>
           <p class="stage-sub">${escapeHtml(stage.description_ja)}</p>
           <div class="mini-progress" aria-hidden="true">
             <div class="mini-progress-fill" style="width: ${pct}%"></div>
@@ -305,11 +304,11 @@ function renderHomeScreen() {
           </div>
           <div class="hero-stat">
             <span class="hero-stat-num">${completedStages} / 8</span>
-            <span class="hero-stat-label">クリア済ステージ</span>
+            <span class="hero-stat-label">完了ステージ</span>
           </div>
           <div class="hero-stat">
             <span class="hero-stat-num">${pendingCount}件</span>
-            <span class="hero-stat-label">未処理キュー</span>
+            <span class="hero-stat-label">未処理メモ</span>
           </div>
         </div>
         <div class="hero-progress-bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
@@ -318,7 +317,7 @@ function renderHomeScreen() {
         <div class="hero-actions">
           <button
             type="button"
-            class="btn btn-primary btn-block"
+            class="btn btn-hero-white btn-block"
             data-action="resume-lesson"
             data-stage-id="${nextTarget.stageId}"
             data-card-index="${nextTarget.cardIndex}"
@@ -328,7 +327,7 @@ function renderHomeScreen() {
               total === 0
                 ? 'データ管理からカードを読み込む'
                 : uncleared === 0
-                  ? `復習する（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
+                  ? `Stage ${nextTarget.stageId} から復習する`
                   : `続きから学ぶ（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
             }</span>
           </button>
@@ -337,11 +336,11 @@ function renderHomeScreen() {
               ? `
               <button
                 type="button"
-                class="btn btn-hero-ghost btn-sm btn-block"
+                class="btn btn-hero-ghost btn-block"
                 data-action="start-review"
               >
                 <span>🔥</span>
-                <span>未クリアだけ集中復習（全ステージ ${uncleared}枚）</span>
+                <span>未クリアだけ集中復習（${uncleared}枚）</span>
               </button>
             `
               : ''
@@ -351,7 +350,7 @@ function renderHomeScreen() {
 
       <div class="section-heading">
         <h2>教室マップ（Stage 1〜8）</h2>
-        <span>タップしてレッスンへ</span>
+        <span>タップして学習へ</span>
       </div>
 
       <section class="stage-map" aria-label="ステージ一覧">
@@ -362,7 +361,7 @@ function renderHomeScreen() {
 }
 
 /* =========================================================
-   RENDER: SCREEN 2 — LESSON & QUIZ
+   SCREEN 2: LESSON & QUIZ
    ========================================================= */
 function renderLessonScreen() {
   const isReviewMode = state.lessonMode === 'review';
@@ -412,22 +411,22 @@ function renderLessonScreen() {
             isReviewMode
               ? `
               <p><strong>未クリアのカードはすべて完了しました！</strong></p>
-              <p>素晴らしいペースです。教室マップから好きなステージを復習できます。</p>
+              <p>教室マップから好きなステージを復習できます。</p>
             `
               : `
-              <p><strong>Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</strong> のレッスンカードはまだ登録されていません。</p>
-              <p>旅先メモをマイ旅ノートに貯め、Colabで生成した <code>lesson_cards.json</code> をデータ管理から取り込めます。</p>
+              <p><strong>Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</strong> はまだカードが未追加（0件）です。</p>
+              <p>マイ旅ノートにメモを貯め、Colabで生成した <code>lesson_cards.json</code> をデータ管理から取り込めます。</p>
             `
           }
-          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
             ${
               !isReviewMode && availableStage
-                ? `<button type="button" class="btn btn-primary btn-sm" data-action="open-stage" data-stage-id="${availableStage.id}">
+                ? `<button type="button" class="btn btn-primary" data-action="open-stage" data-stage-id="${availableStage.id}">
                     ${availableStage.icon} Stage ${availableStage.id} を開く
                   </button>`
                 : ''
             }
-            <button type="button" class="btn btn-navy btn-sm" data-action="go-tab" data-tab="home">
+            <button type="button" class="btn btn-outline" data-action="go-tab" data-tab="home">
               教室マップへ戻る
             </button>
           </div>
@@ -466,7 +465,7 @@ function renderLessonScreen() {
       <div class="speech-controls">
         <button
           type="button"
-          class="btn btn-navy btn-sm speech-btn ${state.speakingKey === 'main-normal' ? 'is-speaking' : ''}"
+          class="btn btn-primary btn-pill speech-btn ${state.speakingKey === 'main-normal' ? 'is-speaking' : ''}"
           data-action="speak"
           data-speak-key="main-normal"
           data-rate="1.0"
@@ -477,14 +476,14 @@ function renderLessonScreen() {
         </button>
         <button
           type="button"
-          class="btn btn-secondary btn-sm speech-btn ${state.speakingKey === 'main-slow' ? 'is-speaking' : ''}"
+          class="btn btn-secondary btn-pill speech-btn ${state.speakingKey === 'main-slow' ? 'is-speaking' : ''}"
           data-action="speak"
           data-speak-key="main-slow"
           data-rate="0.68"
           data-text="${escapeHtml(card.phrase_en)}"
         >
           <span>🐢</span>
-          <span>ゆっくり再生</span>
+          <span>ゆっくり</span>
         </button>
       </div>
     `
@@ -498,7 +497,7 @@ function renderLessonScreen() {
       </div>
       ${
         speechOk
-          ? `<button type="button" class="mini-speak-btn" data-action="speak" data-speak-key="emergency" data-rate="0.88" data-text="${escapeHtml(card.emergency_words)}" aria-label="緊急サバイバル単語を発音">🔊</button>`
+          ? `<button type="button" class="mini-speak-btn ${state.speakingKey === 'emergency' ? 'is-speaking' : ''}" data-action="speak" data-speak-key="emergency" data-rate="0.88" data-text="${escapeHtml(card.emergency_words)}" aria-label="緊急単語を発音">🔊</button>`
           : ''
       }
     </div>
@@ -512,7 +511,7 @@ function renderLessonScreen() {
         </div>
         ${
           speechOk
-            ? `<button type="button" class="mini-speak-btn" data-action="speak" data-speak-key="safety" data-rate="0.92" data-text="${escapeHtml(card.safety_reaction.phrase_en)}" aria-label="お守りリアクションを発音">🔊</button>`
+            ? `<button type="button" class="mini-speak-btn ${state.speakingKey === 'safety' ? 'is-speaking' : ''}" data-action="speak" data-speak-key="safety" data-rate="0.92" data-text="${escapeHtml(card.safety_reaction.phrase_en)}" aria-label="お守りリアクションを発音">🔊</button>`
             : ''
         }
       </div>
@@ -552,11 +551,11 @@ function renderLessonScreen() {
   const quizFeedbackHtml = hasAnswered
     ? `
       <div class="quiz-feedback ${isCorrectAnswer ? 'correct' : 'wrong'}">
-        <p class="quiz-feedback-title">${isCorrectAnswer ? '🎉 正解！クリアとして記録しました' : '💡 惜しい！解説を確認してもう一度挑戦しよう'}</p>
+        <p class="quiz-feedback-title">${isCorrectAnswer ? '🎉 正解！クリアとして記録しました' : '💡 惜しい！解説を見て再チャレンジしよう'}</p>
         <p>${escapeHtml(card.quiz.explanation_ja)}</p>
         ${
           !isCorrectAnswer
-            ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" data-action="retry-quiz" data-card-id="${escapeHtml(card.card_id)}">もう一度答える（シャッフル）</button>`
+            ? `<button type="button" class="btn btn-outline btn-block" style="margin-top:12px;" data-action="retry-quiz" data-card-id="${escapeHtml(card.card_id)}">もう一度答える（シャッフル）</button>`
             : ''
         }
       </div>
@@ -576,11 +575,11 @@ function renderLessonScreen() {
           ? `
           <div class="review-banner">
             <div>
-              <p class="review-banner-title">🔥 未クリア集中復習モード（${activeIndex + 1} / ${activeCards.length}）</p>
-              <p class="review-banner-sub">残り未クリア：全ステージ合計 ${remainingUncleared}枚</p>
+              <p class="review-banner-title">🔥 集中復習モード（${activeIndex + 1} / ${activeCards.length}）</p>
+              <p class="review-banner-sub">残り未クリア：${remainingUncleared}枚</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-action="exit-review">
-              通常モードへ
+            <button type="button" class="btn btn-outline btn-compact" data-action="exit-review">
+              通常へ
             </button>
           </div>
         `
@@ -596,30 +595,30 @@ function renderLessonScreen() {
 
       <div class="card-dots" aria-label="カード進捗">${dotsHtml}</div>
 
-      <article class="card">
-        <div class="scene-banner">
+      <article class="phrase-card">
+        <div class="phrase-card-head">
           <div class="scene-visual">${visualHtml}</div>
           <div class="scene-meta">
             <div class="scene-tags">
-              <span class="tag-chip">${stage.icon} Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</span>
+              <span class="tag-chip accent">Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</span>
               ${isCleared ? '<span class="tag-chip cleared">✓ クリア済</span>' : ''}
             </div>
-            <h2 class="scene-title">${escapeHtml(card.simple_ja)}</h2>
-            <p class="scene-desc">
-              ID: ${escapeHtml(card.card_id)}${card.entry_id ? ` / 旅ノート: ${escapeHtml(card.entry_id)}` : ''}
+            <p class="scene-id-note">
+              ${escapeHtml(card.card_id)}${card.entry_id ? ` ・ 旅ノート ${escapeHtml(card.entry_id)}` : ''}
             </p>
           </div>
         </div>
 
-        <div class="phrase-box">
+        <div class="phrase-primary-block">
           <p class="phrase-en">${escapeHtml(card.phrase_en)}</p>
           <p class="phrase-katakana">${escapeHtml(card.katakana_hint)}</p>
           <p class="phrase-ja">${escapeHtml(card.simple_ja)}</p>
-          ${speechControlsHtml}
         </div>
+
+        ${speechControlsHtml}
       </article>
 
-      <section class="safety-panel" aria-label="緊急サバイバル単語とお守りリアクション">
+      <section class="safety-panel" aria-label="緊急単語とお守りリアクション">
         <button
           type="button"
           class="safety-toggle"
@@ -627,10 +626,10 @@ function renderLessonScreen() {
           aria-expanded="${state.safetyOpen ? 'true' : 'false'}"
         >
           <span>
-            🛡️ 緊急サバイバル単語 ＆ お守りリアクション
-            <span class="safety-toggle-sub">とっさに言葉が出ないときの切り札を表示</span>
+            🛡️ 緊急単語 ＆ お守りリアクション
+            <span class="safety-toggle-sub">詰まったときのヒントを必要なときだけ開く</span>
           </span>
-          <span aria-hidden="true">${state.safetyOpen ? '▲' : '▼'}</span>
+          <span class="safety-chevron" aria-hidden="true">${state.safetyOpen ? '▲' : '▼'}</span>
         </button>
 
         ${
@@ -668,14 +667,14 @@ function renderLessonScreen() {
 
       <section class="quiz-card" aria-label="3択クイズ">
         <div class="quiz-header">
-          <span class="quiz-label">🎯 3択クイズ（シャッフル出題）</span>
+          <span class="quiz-label">🎯 3択クイズ</span>
           <button
             type="button"
-            class="btn btn-secondary btn-sm"
+            class="clear-toggle-btn ${isCleared ? 'is-cleared' : ''}"
             data-action="toggle-clear"
             data-card-id="${escapeHtml(card.card_id)}"
           >
-            ${isCleared ? '✓ クリア済を解除' : 'クリア済にする'}
+            ${isCleared ? '✓ クリア済' : 'クリアにする'}
           </button>
         </div>
         <p class="quiz-question">${escapeHtml(card.quiz.question_ja)}</p>
@@ -683,31 +682,34 @@ function renderLessonScreen() {
         ${quizFeedbackHtml}
       </section>
 
-      <section class="smalltalk-card" aria-label="日常雑談へ分岐">
-        <span class="smalltalk-eyebrow">🌿 日常雑談へ分岐</span>
-
-        <div class="smalltalk-row">
-          <div>
-            <span class="smalltalk-label">相手からのひとこと（partner_en）</span>
-            <p class="smalltalk-phrase">${escapeHtml(card.small_talk_branch.partner_en)}</p>
-          </div>
-          ${
-            speechOk
-              ? `<button type="button" class="mini-speak-btn" data-action="speak" data-speak-key="st-partner" data-rate="0.95" data-text="${escapeHtml(card.small_talk_branch.partner_en)}" aria-label="相手の英語フレーズを発音">🔊</button>`
-              : ''
-          }
+      <section class="smalltalk-card" aria-label="日常雑談へ分岐ボーナスカード">
+        <div class="smalltalk-header">
+          <span class="smalltalk-eyebrow">🌿 日常雑談へ分岐</span>
+          <span class="smalltalk-bonus-tag">BONUS</span>
         </div>
 
-        <div class="smalltalk-reply">
-          <div class="smalltalk-row">
+        <div class="bubble-stack">
+          <div class="speech-bubble partner">
             <div>
-              <span class="smalltalk-label">返答ヒント（reply_hint_en / reply_hint_ja）</span>
-              <p class="smalltalk-phrase" style="font-size:1.05rem;">${escapeHtml(card.small_talk_branch.reply_hint_en)}</p>
-              <p class="smalltalk-ja">${escapeHtml(card.small_talk_branch.reply_hint_ja)}</p>
+              <span class="bubble-role">相手からのひとこと</span>
+              <p class="bubble-en">${escapeHtml(card.small_talk_branch.partner_en)}</p>
             </div>
             ${
               speechOk
-                ? `<button type="button" class="mini-speak-btn" data-action="speak" data-speak-key="st-reply" data-rate="0.95" data-text="${escapeHtml(card.small_talk_branch.reply_hint_en)}" aria-label="返答ヒントを発音">🔊</button>`
+                ? `<button type="button" class="mini-speak-btn ${state.speakingKey === 'st-partner' ? 'is-speaking' : ''}" data-action="speak" data-speak-key="st-partner" data-rate="0.95" data-text="${escapeHtml(card.small_talk_branch.partner_en)}" aria-label="相手の英語フレーズを発音">🔊</button>`
+                : ''
+            }
+          </div>
+
+          <div class="speech-bubble reply">
+            <div>
+              <span class="bubble-role">返答ヒント</span>
+              <p class="bubble-en">${escapeHtml(card.small_talk_branch.reply_hint_en)}</p>
+              <p class="bubble-ja">${escapeHtml(card.small_talk_branch.reply_hint_ja)}</p>
+            </div>
+            ${
+              speechOk
+                ? `<button type="button" class="mini-speak-btn ${state.speakingKey === 'st-reply' ? 'is-speaking' : ''}" data-action="speak" data-speak-key="st-reply" data-rate="0.95" data-text="${escapeHtml(card.small_talk_branch.reply_hint_en)}" aria-label="返答ヒントを発音">🔊</button>`
                 : ''
             }
           </div>
@@ -720,7 +722,7 @@ function renderLessonScreen() {
           <div class="stage-clear-banner">
             <h3>🏆 全ステージの未クリアカードを制覇！</h3>
             <p>登録されている全 ${state.cards.length} 枚のカードをクリアしました。</p>
-            <button type="button" class="btn btn-primary btn-sm" data-action="go-tab" data-tab="home">
+            <button type="button" class="btn btn-hero-white" data-action="go-tab" data-tab="home">
               教室マップへ戻る
             </button>
           </div>
@@ -728,9 +730,9 @@ function renderLessonScreen() {
           : !isReviewMode && isLastCard && stageProgress.complete
             ? `
           <div class="stage-clear-banner">
-            <h3>🏆 Stage ${stage.id}「${escapeHtml(stage.name_ja)}」クリア！</h3>
+            <h3>🏆 Stage ${stage.id}「${escapeHtml(stage.name_ja)}」完了！</h3>
             <p>このステージの登録カード（${activeCards.length}枚）をすべてクリアしました。</p>
-            <button type="button" class="btn btn-primary btn-sm" data-action="go-tab" data-tab="home">
+            <button type="button" class="btn btn-hero-white" data-action="go-tab" data-tab="home">
               教室マップへ戻る
             </button>
           </div>
@@ -745,18 +747,18 @@ function renderLessonScreen() {
           data-action="prev-card"
           ${activeIndex === 0 ? 'disabled' : ''}
         >
-          ← 前のカード
+          ← 前へ
         </button>
         ${
           !isLastCard
             ? `<button type="button" class="btn btn-primary" data-action="next-card">${isReviewMode ? '次の未クリアへ →' : '次のカードへ →'}</button>`
             : isReviewMode
               ? remainingUncleared > 0
-                ? `<button type="button" class="btn btn-primary" data-action="start-review">残り ${remainingUncleared}枚をもう一度復習</button>`
-                : `<button type="button" class="btn btn-navy" data-action="go-tab" data-tab="home">教室マップへ戻る</button>`
+                ? `<button type="button" class="btn btn-primary" data-action="start-review">残り ${remainingUncleared}枚を復習</button>`
+                : `<button type="button" class="btn btn-dark" data-action="go-tab" data-tab="home">教室マップへ</button>`
               : nextStageWithCards
-                ? `<button type="button" class="btn btn-navy" data-action="open-stage" data-stage-id="${nextStageWithCards.id}">Stage ${nextStageWithCards.id} へ →</button>`
-                : `<button type="button" class="btn btn-navy" data-action="go-tab" data-tab="home">教室マップへ戻る</button>`
+                ? `<button type="button" class="btn btn-dark" data-action="open-stage" data-stage-id="${nextStageWithCards.id}">Stage ${nextStageWithCards.id} へ →</button>`
+                : `<button type="button" class="btn btn-dark" data-action="go-tab" data-tab="home">教室マップへ</button>`
         }
       </div>
     </div>
@@ -764,28 +766,29 @@ function renderLessonScreen() {
 }
 
 /* =========================================================
-   RENDER: SCREEN 3 — MY TRAVEL NOTES (Queue)
+   SCREEN 3: MY TRAVEL NOTES (Queue)
    ========================================================= */
 function renderNotesScreen() {
   const f = state.noteForm;
   const isEditing = Boolean(state.editingEntryId);
 
-  const sourceSegmentHtml = SOURCE_TYPES.map(
+  const sourcePillsHtml = SOURCE_TYPES.map(
     (src) => `
       <button
         type="button"
-        class="segment-btn ${f.source_type === src.id ? 'active' : ''}"
+        class="pill-toggle-btn ${f.source_type === src.id ? 'active' : ''}"
         data-action="set-source-type"
         data-source-type="${src.id}"
       >
-        ${src.icon} ${src.label}
+        <span>${src.icon}</span>
+        <span>${src.id === 'search' ? '検索' : src.id === 'ocr' ? 'OCR' : 'メモ'}</span>
       </button>
     `
   ).join('');
 
   const stageSelectOptions = STAGES.map(
     (s) =>
-      `<option value="${s.id}" ${Number(f.stage_id) === s.id ? 'selected' : ''}>Stage ${s.id}: ${escapeHtml(s.name_ja)}</option>`
+      `<option value="${s.id}" ${Number(f.stage_id) === s.id ? 'selected' : ''}>S${s.id}: ${escapeHtml(s.name_ja)}</option>`
   ).join('');
 
   const locationChipsHtml = LOCATION_SUGGESTIONS.map(
@@ -811,7 +814,7 @@ function renderNotesScreen() {
   const pendingTotal = getPendingQueueItems().length;
   const filterChipsHtml = [
     `<button type="button" class="chip-btn ${state.noteFilterStage === 'all' ? 'active' : ''}" data-action="filter-notes" data-stage="all">すべて (${state.queue.length})</button>`,
-    `<button type="button" class="chip-btn ${state.noteFilterStage === 'pending' ? 'active' : ''}" data-action="filter-notes" data-stage="pending">未処理のみ (${pendingTotal})</button>`,
+    `<button type="button" class="chip-btn ${state.noteFilterStage === 'pending' ? 'active' : ''}" data-action="filter-notes" data-stage="pending">未処理 (${pendingTotal})</button>`,
     ...STAGES.map((s) => {
       const count = state.queue.filter((q) => q.stage_id === s.id).length;
       if (count === 0) return '';
@@ -835,70 +838,66 @@ function renderNotesScreen() {
             const isProcessed = item.status === 'processed';
             return `
               <article class="queue-card ${isProcessed ? 'is-processed' : ''}">
-                <div class="queue-card-top">
-                  <div class="queue-badges">
-                    <span class="source-badge ${escapeHtml(item.source_type)}">${srcObj.icon} ${srcObj.label}</span>
-                    <span class="tag-chip">${stage ? `${stage.icon} S${stage.id} ${escapeHtml(stage.name_ja)}` : `Stage ${item.stage_id}`}</span>
-                  </div>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <button
-                      type="button"
-                      class="status-toggle-btn ${isProcessed ? 'is-processed' : ''}"
-                      data-action="toggle-note-status"
-                      data-entry-id="${escapeHtml(item.entry_id)}"
-                      title="未処理・処理済みを切り替え"
-                    >
-                      ${isProcessed ? '✓ 処理済' : '未処理'}
-                    </button>
-                    <button
-                      type="button"
-                      class="note-edit-btn"
-                      data-action="edit-note"
-                      data-entry-id="${escapeHtml(item.entry_id)}"
-                    >
-                      編集
-                    </button>
-                    <button
-                      type="button"
-                      class="delete-btn"
-                      data-action="delete-note"
-                      data-entry-id="${escapeHtml(item.entry_id)}"
-                      aria-label="この旅ノートを削除"
-                    >
-                      削除
-                    </button>
-                  </div>
+                <div class="queue-badges">
+                  <button
+                    type="button"
+                    class="status-badge ${isProcessed ? 'processed' : 'pending'}"
+                    data-action="toggle-note-status"
+                    data-entry-id="${escapeHtml(item.entry_id)}"
+                    title="タップして未処理・処理済みを切替"
+                  >
+                    ${isProcessed ? '✓ 処理済' : '● 未処理'}
+                  </button>
+                  <span class="tag-chip accent">${stage ? `${stage.icon} S${stage.id} ${escapeHtml(stage.name_ja)}` : `Stage ${item.stage_id}`}</span>
+                  ${item.location_tag ? `<span class="tag-chip location">📍 ${escapeHtml(item.location_tag)}</span>` : ''}
+                  <span class="source-badge ${escapeHtml(item.source_type)}">${srcObj.icon} ${srcObj.label}</span>
                 </div>
+
                 ${item.raw_text ? `<p class="queue-raw">${escapeHtml(item.raw_text)}</p>` : ''}
                 ${item.user_memo ? `<p class="queue-memo">${escapeHtml(item.user_memo)}</p>` : ''}
+
                 <div class="queue-meta">
-                  <span>📍 ${escapeHtml(item.location_tag || '未設定')} ・ ${escapeHtml(item.entry_id)}</span>
+                  <span>${escapeHtml(item.entry_id)}</span>
                   <span>${escapeHtml(formatDateJa(item.created_at))}</span>
                 </div>
-                ${
-                  item.raw_text || item.user_memo
-                    ? `
-                    <div class="queue-actions">
-                      ${
-                        navigator.onLine
-                          ? `<a
-                              class="translate-link"
-                              href="${escapeHtml(buildGoogleTranslateUrl(item.raw_text || item.user_memo))}"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <span>🌐</span>
-                              <span>Google翻訳で確認</span>
-                            </a>`
-                          : `<span class="translate-link is-offline" aria-disabled="true">
-                              <span>🌐</span>
-                              <span>Google翻訳（オフライン不可）</span>
-                            </span>`
-                      }
-                    </div>
-                  `
-                    : ''
-                }
+
+                <div class="queue-actions">
+                  ${
+                    item.raw_text || item.user_memo
+                      ? navigator.onLine
+                        ? `<a
+                            class="translate-link"
+                            href="${escapeHtml(buildGoogleTranslateUrl(item.raw_text || item.user_memo))}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <span>🌐</span>
+                            <span>Google翻訳</span>
+                          </a>`
+                        : `<span class="translate-link is-offline" aria-disabled="true">
+                            <span>🌐</span>
+                            <span>オフライン</span>
+                          </span>`
+                      : ''
+                  }
+                  <button
+                    type="button"
+                    class="note-action-btn"
+                    data-action="edit-note"
+                    data-entry-id="${escapeHtml(item.entry_id)}"
+                  >
+                    編集
+                  </button>
+                  <button
+                    type="button"
+                    class="note-action-btn delete"
+                    data-action="delete-note"
+                    data-entry-id="${escapeHtml(item.entry_id)}"
+                    aria-label="この旅ノートを削除"
+                  >
+                    削除
+                  </button>
+                </div>
               </article>
             `;
           })
@@ -917,33 +916,29 @@ function renderNotesScreen() {
             ? `
             <div class="editing-banner">
               <span>✏️ 編集中：${escapeHtml(state.editingEntryId)}</span>
-              <button type="button" class="btn btn-outline btn-sm" data-action="cancel-edit-note">
+              <button type="button" class="btn btn-outline btn-compact" data-action="cancel-edit-note">
                 キャンセル
               </button>
             </div>
           `
-            : `
-            <p style="margin:0; font-size:0.78rem; color:var(--text-muted);">
-              ※旅先ではオフライン記録に専念します。日本語訳・カタカナ・クイズ化は帰国後に <code>queue.json</code> をColabへ渡して一括生成する設計です。
-            </p>
-          `
+            : ''
         }
 
         <div class="form-group">
           <span class="form-label">記録タイプ（source_type）</span>
-          <div class="segment-control">${sourceSegmentHtml}</div>
+          <div class="pill-toggle-group">${sourcePillsHtml}</div>
         </div>
 
         ${
           f.source_type === 'ocr'
             ? `
             <div class="ocr-helper-box">
-              <span>📷 iPhoneのカメラ／写真アプリで看板やメニューの英語を長押しコピー（テキスト認識表示）して、下のボタンから即貼り付けできます。</span>
+              <span>📷 iPhoneの写真アプリで看板の英語を長押しコピー（テキスト認識表示）して、そのまま貼り付けできます。</span>
               <div class="ocr-helper-actions">
-                <button type="button" class="btn btn-navy btn-sm" data-action="paste-clipboard">
+                <button type="button" class="btn btn-primary btn-compact" data-action="paste-clipboard">
                   📋 クリップボード貼付
                 </button>
-                <button type="button" class="btn btn-outline btn-sm" data-action="fill-ocr-dummy">
+                <button type="button" class="btn btn-outline btn-compact" data-action="fill-ocr-dummy">
                   ダミー入力
                 </button>
               </div>
@@ -952,16 +947,31 @@ function renderNotesScreen() {
             : ''
         }
 
-        <div class="form-group">
-          <label class="form-label" for="note-stage">ステージ（stage_id）</label>
-          <select id="note-stage" name="stage_id" class="form-control">
-            ${stageSelectOptions}
-          </select>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="note-stage">ステージ</label>
+            <select id="note-stage" name="stage_id" class="form-control">
+              ${stageSelectOptions}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="note-location">場所タグ</label>
+            <input
+              id="note-location"
+              name="location_tag"
+              type="text"
+              class="form-control"
+              placeholder="tour_bus / cafe"
+              value="${escapeHtml(f.location_tag)}"
+            />
+          </div>
         </div>
+
+        <div class="quick-chips">${locationChipsHtml}</div>
 
         <div class="form-group">
           <label class="form-label" for="note-raw-text">
-            ${f.source_type === 'ocr' ? '看板・案内のテキスト（raw_text）' : f.source_type === 'search' ? '調べた英語表現（raw_text）' : 'キーワード・英語メモ（raw_text）'}
+            ${f.source_type === 'ocr' ? '看板・案内の英語テキスト' : f.source_type === 'search' ? '調べた英語表現' : '英語メモ・キーワード'}
           </label>
           <textarea
             id="note-raw-text"
@@ -972,7 +982,7 @@ function renderNotesScreen() {
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="note-user-memo">言いたかったこと・状況メモ（user_memo）</label>
+          <label class="form-label" for="note-user-memo">言いたかったこと・状況メモ</label>
           <input
             id="note-user-memo"
             name="user_memo"
@@ -983,27 +993,18 @@ function renderNotesScreen() {
           />
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="note-location">場所タグ（location_tag）</label>
-          <input
-            id="note-location"
-            name="location_tag"
-            type="text"
-            class="form-control"
-            placeholder="例: tour_bus / cafe / hotel"
-            value="${escapeHtml(f.location_tag)}"
-          />
-          <div class="quick-chips">${locationChipsHtml}</div>
-        </div>
-
         <button type="submit" class="btn btn-primary btn-block">
           <span>${isEditing ? '✓' : '＋'}</span>
-          <span>${isEditing ? '変更を保存' : '旅ノート（キュー）に追加'}</span>
+          <span>${isEditing ? '変更を保存' : '旅ノートに追加'}</span>
         </button>
+
+        <p class="form-helper-note">
+          ※旅先ではオフライン保存に専念します。教材カード化は帰国後に <code>queue.json</code> → Colab で一括生成します。
+        </p>
       </form>
 
       <div class="section-heading">
-        <h2>保存済みキュー一覧</h2>
+        <h2>保存済みキュー</h2>
         <span>全 ${state.queue.length} 件（未処理 ${pendingTotal} 件）</span>
       </div>
 
@@ -1017,7 +1018,7 @@ function renderNotesScreen() {
 }
 
 /* =========================================================
-   RENDER: SCREEN 4 — DATA MANAGEMENT (JSON I/O)
+   SCREEN 4: DATA MANAGEMENT (Two Clear Independent Cards)
    ========================================================= */
 function renderDataScreen() {
   const { total, cleared } = getOverallProgress();
@@ -1032,90 +1033,75 @@ function renderDataScreen() {
 
   return `
     <div class="section-stack">
-      <section class="card">
-        <div class="section-heading" style="margin:0;">
-          <h2>ゼロサーバー学習ループ</h2>
-          <span>schema_version 1.0</span>
-        </div>
-        <div class="flow-steps">
-          <div class="flow-step">
-            <span class="flow-step-icon">📝</span>
-            旅先で記録＆<br />queue.json出力
-          </div>
-          <div class="flow-step">
-            <span class="flow-step-icon">⚡</span>
-            帰国後Colabで<br />カード生成
-          </div>
-          <div class="flow-step">
-            <span class="flow-step-icon">📖</span>
-            PWAへ取込＆<br />オフライン学習
+      <section class="card section-stack" aria-label="旅先キューの書き出し">
+        <div class="data-card-header">
+          <span class="data-card-icon export" aria-hidden="true">⬆️</span>
+          <div>
+            <h2 class="data-card-title">旅先キューを書き出す</h2>
+            <p class="data-card-sub"><code>queue.json</code> ・ 未処理メモ ${pendingCount} 件</p>
           </div>
         </div>
-      </section>
-
-      <section class="card section-stack">
-        <div class="section-heading" style="margin:0;">
-          <h2>1. 未処理キューをエクスポート</h2>
-          <span>未処理 ${pendingCount} 件</span>
-        </div>
-        <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
-          端末内の未処理（<code>pending</code>）項目を <code>data/queue.json</code> 互換形式でダウンロードします。
+        <p class="form-helper-note">
+          マイ旅ノートに貯めた未処理（<code>pending</code>）の記録を Colab 用の <code>queue.json</code> として保存します。
         </p>
         <button
           type="button"
-          class="btn btn-navy btn-block"
+          class="btn btn-primary btn-block"
           data-action="export-queue"
           ${pendingCount === 0 ? 'disabled' : ''}
         >
           <span>⬇️</span>
-          <span>queue.json をダウンロード（${pendingCount}件）</span>
+          <span>queue.json を書き出す（${pendingCount}件）</span>
         </button>
         <button
           type="button"
-          class="btn btn-outline btn-sm btn-block"
+          class="btn btn-outline btn-block"
           data-action="mark-all-processed"
           ${pendingCount === 0 ? 'disabled' : ''}
         >
           <span>✓</span>
-          <span>Colab出力後：未処理 ${pendingCount}件をまとめて「処理済」にする</span>
+          <span>書き出し後：未処理 ${pendingCount}件を処理済にする</span>
         </button>
       </section>
 
-      <section class="card section-stack">
-        <div class="section-heading" style="margin:0;">
-          <h2>2. レッスンカードをインポート</h2>
-          <span>現在 ${state.cards.length} 枚</span>
+      <section class="card section-stack" aria-label="教材カードの取り込み">
+        <div class="data-card-header">
+          <span class="data-card-icon import" aria-hidden="true">📥</span>
+          <div>
+            <h2 class="data-card-title">教材カードを取り込む</h2>
+            <p class="data-card-sub"><code>lesson_cards.json</code> ・ 現在 ${state.cards.length} 枚</p>
+          </div>
         </div>
-        <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
-          Colabで生成した <code>lesson_cards.json</code> を取り込みます。既定の「追記マージ」なら既存カードを消さずに新しいカードだけ追加・更新できます。
+        <p class="form-helper-note">
+          Colab で生成した <code>lesson_cards.json</code> を読み込み、ホームとレッスン画面へ反映します。不正なJSONはエラー表示して既存データを保護します。
         </p>
 
         <div class="form-group">
-          <span class="form-label">読み込み方式</span>
+          <span class="form-label">取り込み方式</span>
           <div class="import-mode-group">
             <button
               type="button"
-              class="segment-btn ${state.importMode === 'merge' ? 'active' : ''}"
+              class="pill-toggle-btn ${state.importMode === 'merge' ? 'active' : ''}"
               data-action="set-import-mode"
               data-import-mode="merge"
             >
-              ➕ 追記マージ（推奨）
+              ➕ 追記マージ
             </button>
             <button
               type="button"
-              class="segment-btn ${state.importMode === 'replace' ? 'active' : ''}"
+              class="pill-toggle-btn ${state.importMode === 'replace' ? 'active' : ''}"
               data-action="set-import-mode"
               data-import-mode="replace"
             >
-              ♻️ すべて上書き
+              ♻️ 上書き
             </button>
           </div>
         </div>
 
         <label class="file-dropzone" for="import-cards-input">
-          <span style="font-size:1.7rem;" aria-hidden="true">📂</span>
-          <strong>lesson_cards.json を選択して読み込む</strong>
-          <span>${state.importMode === 'merge' ? '既存カードを保持しつつ新規追加・同一ID更新します' : '現在のカードをすべて新しいJSONで置き換えます'}</span>
+          <span style="font-size:1.75rem;" aria-hidden="true">📂</span>
+          <strong>lesson_cards.json を選択して取り込む</strong>
+          <span>${state.importMode === 'merge' ? '既存カードを保ったまま新規追加・更新します' : '現在のカードを新しいJSONですべて置き換えます'}</span>
         </label>
         <input
           id="import-cards-input"
@@ -1126,7 +1112,7 @@ function renderDataScreen() {
         ${feedbackHtml}
       </section>
 
-      <section class="card section-stack">
+      <section class="card section-stack" aria-label="端末データ状態">
         <div class="section-heading" style="margin:0;">
           <h2>端末データ・オフライン状態</h2>
           <span>LocalStorage</span>
@@ -1134,11 +1120,11 @@ function renderDataScreen() {
         <ul class="info-list">
           <li>
             <span>通信状態</span>
-            <strong>${navigator.onLine ? '🟢 オンライン' : '🟠 オフライン（ローカル動作中）'}</strong>
+            <strong>${navigator.onLine ? '🟢 オンライン' : '🟠 オフライン動作中'}</strong>
           </li>
           <li>
             <span>読み込み元</span>
-            <strong>${state.meta.cardsSource === 'imported' ? 'インポート済みJSON' : '初期サンプル（data/）'}</strong>
+            <strong>${state.meta.cardsSource === 'imported' ? '取り込み済みJSON' : '初期サンプル（data/）'}</strong>
           </li>
           <li>
             <span>学習進捗</span>
@@ -1150,12 +1136,12 @@ function renderDataScreen() {
           </li>
         </ul>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" class="btn btn-outline btn-sm" data-action="reload-sample">
+        <div class="form-grid-2">
+          <button type="button" class="btn btn-outline" data-action="reload-sample">
             サンプル再読込
           </button>
-          <button type="button" class="btn btn-danger-outline btn-sm" data-action="reset-progress">
-            進捗をリセット
+          <button type="button" class="btn btn-danger-outline" data-action="reset-progress">
+            進捗リセット
           </button>
         </div>
       </section>
@@ -1573,7 +1559,7 @@ function attachEvents() {
       case 'export-queue': {
         const payload = buildQueueExportPayload(state.queue);
         downloadJsonFile('queue.json', payload);
-        showToast(`queue.json をダウンロードしました（${payload.items.length}件）`, 'success');
+        showToast(`queue.json を書き出しました（${payload.items.length}件）`, 'success');
         break;
       }
 
