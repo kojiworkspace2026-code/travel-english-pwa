@@ -465,6 +465,46 @@ button {
   transition: width 0.3s ease;
 }
 
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-hero-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.btn-hero-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.review-banner {
+  background: linear-gradient(135deg, #FFF3EC 0%, #FFF9F5 100%);
+  border: 1.5px solid #F6C5AE;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.review-banner-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #B24420;
+}
+
+.review-banner-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
 .section-heading {
   display: flex;
   align-items: baseline;
@@ -1265,17 +1305,78 @@ textarea.form-control {
   resize: vertical;
 }
 
-.ocr-helper-box {
-  background: var(--bg-navy-soft);
-  border: 1px dashed #9EB6D2;
+.editing-banner {
+  background: var(--bg-warning-soft);
+  border: 1px solid #F1C98A;
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #8A4008;
+}
+
+.ocr-helper-box {
+  background: var(--bg-navy-soft);
+  border: 1px dashed #9EB6D2;
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   font-size: 0.8rem;
   color: var(--navy);
+}
+
+.ocr-helper-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-toggle-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.status-toggle-btn.is-processed {
+  background: var(--bg-success-soft);
+  border-color: #B6E3CD;
+  color: var(--sage);
+}
+
+.queue-card.is-processed {
+  opacity: 0.78;
+  background: #FAF9F6;
+}
+
+.note-edit-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.import-mode-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 13px;
 }
 
 .quick-chips {

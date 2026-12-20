@@ -372,6 +372,36 @@ export function saveCards(cards, source = 'imported', schemaVersion = '1.0') {
   return meta;
 }
 
+export function mergeLessonCards(existingCards, incomingCards) {
+  const byId = new Map();
+  const orderedIds = [];
+
+  for (const card of existingCards) {
+    byId.set(card.card_id, card);
+    orderedIds.push(card.card_id);
+  }
+
+  let added = 0;
+  let updated = 0;
+
+  for (const card of incomingCards) {
+    if (byId.has(card.card_id)) {
+      byId.set(card.card_id, card);
+      updated += 1;
+    } else {
+      byId.set(card.card_id, card);
+      orderedIds.push(card.card_id);
+      added += 1;
+    }
+  }
+
+  return {
+    cards: orderedIds.map((id) => byId.get(id)),
+    added,
+    updated,
+  };
+}
+
 export function saveQueue(queue) {
   writeJsonStorage(STORAGE_KEYS.queue, queue);
 }

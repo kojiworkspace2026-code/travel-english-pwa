@@ -12,6 +12,7 @@ import {
   formatLocalIsoTimestamp,
   generateEntryId,
   loadInitialData,
+  mergeLessonCards,
   reloadSampleData,
   saveCards,
   saveClearedIds,
@@ -28,14 +29,19 @@ const state = {
   meta: { cardsSource: 'sample', schemaVersion: '1.0', updatedAt: null },
 
   // Lesson screen state
-  currentStageId: 6,
+  lessonMode: 'stage', // 'stage' | 'review'
+  currentStageId: 1,
   currentCardIndex: 0,
+  reviewCardIds: [],
+  reviewIndex: 0,
   safetyOpen: false,
   safetyTab: 'words',
-  quizAnswers: {}, // { [card_id]: choiceIndex }
+  quizAnswers: {}, // { [card_id]: originalChoiceIndex }
+  quizChoiceOrders: {}, // { [card_id]: number[] }
   speakingKey: null,
 
   // Travel Notes screen state
+  editingEntryId: null,
   noteForm: {
     source_type: 'memo',
     stage_id: 6,
@@ -47,6 +53,7 @@ const state = {
   noteFilterStage: 'all',
 
   // Data screen state
+  importMode: 'merge', // 'merge' | 'replace'
   importFeedback: null, // { type: 'success' | 'error', message: string }
 };
 
@@ -92,7 +99,7 @@ function getOverallProgress() {
   const total = state.cards.length;
   const cleared = state.cards.filter((card) => state.clearedIds.has(card.card_id)).length;
   const completedStages = STAGES.filter((s) => getStageProgress(s.id).complete).length;
-  return { total, cleared, completedStages };
+  return { total, cleared, uncleared: total - cleared, completedStages };
 }
 
 function getPendingQueueItems() {
@@ -111,13 +118,34 @@ function findNextUncompletedTarget() {
   return { stageId: firstWithCards ? firstWithCards.id : 1, cardIndex: 0 };
 }
 
+function createShuffledIndices(length = 3) {
+  const arr = Array.from({ length }, (_, idx) => idx);
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getQuizChoiceOrder(cardId) {
+  if (!Array.isArray(state.quizChoiceOrders[cardId])) {
+    state.quizChoiceOrders[cardId] = createShuffledIndices(3);
+  }
+  return state.quizChoiceOrders[cardId];
+}
+
 function updateHeaderAndChrome() {
   const { total, cleared } = getOverallProgress();
   els.progressPill.textContent = `${cleared} / ${total} クリア`;
 
+  const lessonSubtitle =
+    state.lessonMode === 'review'
+      ? '未クリア集中復習モード'
+      : `Stage ${state.currentStageId}: ${STAGE_MAP.get(state.currentStageId)?.name_ja ?? ''}`;
+
   const subtitles = {
     home: 'Stage 1〜8 教室マップ',
-    lesson: `Stage ${state.currentStageId}: ${STAGE_MAP.get(state.currentStageId)?.name_ja ?? ''}`,
+    lesson: lessonSubtitle,
     notes: '旅先の記録キュー',
     data: 'JSONエクスポート / インポート',
   };
@@ -159,6 +187,7 @@ function switchTab(tabName, { scrollTop = true } = {}) {
 function openStageLesson(stageId, cardIndex = null) {
   stopSpeaking();
   state.speakingKey = null;
+  state.lessonMode = 'stage';
   state.currentStageId = stageId;
   const stageCards = getStageCards(stageId);
 
@@ -169,6 +198,24 @@ function openStageLesson(stageId, cardIndex = null) {
     state.currentCardIndex = firstUncleared !== -1 ? firstUncleared : 0;
   }
 
+  state.safetyOpen = false;
+  state.safetyTab = 'words';
+  state.activeTab = 'lesson';
+  render();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function startReviewMode() {
+  const uncleared = state.cards.filter((c) => !state.clearedIds.has(c.card_id));
+  if (uncleared.length === 0) {
+    showToast('未クリアのカードはありません！すべて制覇済みです 🎉', 'success');
+    return;
+  }
+  stopSpeaking();
+  state.speakingKey = null;
+  state.lessonMode = 'review';
+  state.reviewCardIds = uncleared.map((c) => c.card_id);
+  state.reviewIndex = 0;
   state.safetyOpen = false;
   state.safetyTab = 'words';
   state.activeTab = 'lesson';
@@ -203,7 +250,7 @@ function buildGoogleTranslateUrl(text) {
    RENDER: SCREEN 1 — HOME (Classroom Map)
    ========================================================= */
 function renderHomeScreen() {
-  const { total, cleared, completedStages } = getOverallProgress();
+  const { total, cleared, uncleared, completedStages } = getOverallProgress();
   const percent = total > 0 ? Math.round((cleared / total) * 100) : 0;
   const nextTarget = findNextUncompletedTarget();
   const nextStage = STAGE_MAP.get(nextTarget.stageId);
@@ -268,22 +315,38 @@ function renderHomeScreen() {
         <div class="hero-progress-bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
           <div class="hero-progress-fill" style="width: ${percent}%"></div>
         </div>
-        <button
-          type="button"
-          class="btn btn-primary btn-block"
-          data-action="resume-lesson"
-          data-stage-id="${nextTarget.stageId}"
-          data-card-index="${nextTarget.cardIndex}"
-        >
-          <span>▶</span>
-          <span>${
-            total === 0
-              ? 'データ管理からカードを読み込む'
-              : cleared === total
-                ? `復習する（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
-                : `続きから学ぶ（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
-          }</span>
-        </button>
+        <div class="hero-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-block"
+            data-action="resume-lesson"
+            data-stage-id="${nextTarget.stageId}"
+            data-card-index="${nextTarget.cardIndex}"
+          >
+            <span>▶</span>
+            <span>${
+              total === 0
+                ? 'データ管理からカードを読み込む'
+                : uncleared === 0
+                  ? `復習する（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
+                  : `続きから学ぶ（Stage ${nextTarget.stageId} ${escapeHtml(nextStage?.name_ja ?? '')}）`
+            }</span>
+          </button>
+          ${
+            uncleared > 0
+              ? `
+              <button
+                type="button"
+                class="btn btn-hero-ghost btn-sm btn-block"
+                data-action="start-review"
+              >
+                <span>🔥</span>
+                <span>未クリアだけ集中復習（全ステージ ${uncleared}枚）</span>
+              </button>
+            `
+              : ''
+          }
+        </div>
       </section>
 
       <div class="section-heading">
@@ -302,31 +365,63 @@ function renderHomeScreen() {
    RENDER: SCREEN 2 — LESSON & QUIZ
    ========================================================= */
 function renderLessonScreen() {
-  const stageCards = getStageCards(state.currentStageId);
-  const stage = STAGE_MAP.get(state.currentStageId) || STAGES[0];
+  const isReviewMode = state.lessonMode === 'review';
+  const reviewCards = isReviewMode
+    ? state.reviewCardIds
+        .map((id) => state.cards.find((c) => c.card_id === id))
+        .filter(Boolean)
+    : [];
+
+  const activeCards = isReviewMode ? reviewCards : getStageCards(state.currentStageId);
+  let activeIndex = isReviewMode ? state.reviewIndex : state.currentCardIndex;
+
+  if (activeIndex >= activeCards.length) {
+    activeIndex = 0;
+    if (isReviewMode) {
+      state.reviewIndex = 0;
+    } else {
+      state.currentCardIndex = 0;
+    }
+  }
 
   const stageOptionsHtml = STAGES.map((s) => {
     const p = getStageProgress(s.id);
-    const selected = s.id === state.currentStageId ? 'selected' : '';
+    const selected = !isReviewMode && s.id === state.currentStageId ? 'selected' : '';
     return `<option value="${s.id}" ${selected}>Stage ${s.id}: ${escapeHtml(s.name_ja)} (${p.cleared}/${p.total})</option>`;
   }).join('');
 
-  if (stageCards.length === 0) {
+  if (activeCards.length === 0) {
+    const stage = STAGE_MAP.get(state.currentStageId) || STAGES[0];
     const availableStage = STAGES.find((s) => getStageCards(s.id).length > 0);
     return `
       <div class="section-stack">
-        <div class="lesson-topbar">
-          <select id="lesson-stage-select" class="stage-select-pill" aria-label="ステージ切替">
-            ${stageOptionsHtml}
-          </select>
-        </div>
+        ${
+          !isReviewMode
+            ? `
+            <div class="lesson-topbar">
+              <select id="lesson-stage-select" class="stage-select-pill" aria-label="ステージ切替">
+                ${stageOptionsHtml}
+              </select>
+            </div>
+          `
+            : ''
+        }
         <div class="empty-state">
-          <span class="empty-state-icon">${stage.icon}</span>
-          <p><strong>Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</strong> のレッスンカードはまだ登録されていません。</p>
-          <p>旅先メモをマイ旅ノートに貯め、帰国後にColabで生成した <code>lesson_cards.json</code> をデータ管理から取り込めます。</p>
+          <span class="empty-state-icon">${isReviewMode ? '🏆' : stage.icon}</span>
+          ${
+            isReviewMode
+              ? `
+              <p><strong>未クリアのカードはすべて完了しました！</strong></p>
+              <p>素晴らしいペースです。教室マップから好きなステージを復習できます。</p>
+            `
+              : `
+              <p><strong>Stage ${stage.id}: ${escapeHtml(stage.name_ja)}</strong> のレッスンカードはまだ登録されていません。</p>
+              <p>旅先メモをマイ旅ノートに貯め、Colabで生成した <code>lesson_cards.json</code> をデータ管理から取り込めます。</p>
+            `
+          }
           <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
             ${
-              availableStage
+              !isReviewMode && availableStage
                 ? `<button type="button" class="btn btn-primary btn-sm" data-action="open-stage" data-stage-id="${availableStage.id}">
                     ${availableStage.icon} Stage ${availableStage.id} を開く
                   </button>`
@@ -341,23 +436,20 @@ function renderLessonScreen() {
     `;
   }
 
-  if (state.currentCardIndex >= stageCards.length) {
-    state.currentCardIndex = 0;
-  }
-
-  const card = stageCards[state.currentCardIndex];
+  const card = activeCards[activeIndex];
+  const stage = STAGE_MAP.get(card.stage_id) || STAGES[0];
   const isCleared = state.clearedIds.has(card.card_id);
   const selectedChoice = state.quizAnswers[card.card_id];
   const hasAnswered = typeof selectedChoice === 'number';
   const isCorrectAnswer = hasAnswered && selectedChoice === card.quiz.answer_index;
   const speechOk = isSpeechSupported();
 
-  const dotsHtml = stageCards
+  const dotsHtml = activeCards
     .map((c, idx) => {
       const cls = [
         'card-dot',
         state.clearedIds.has(c.card_id) ? 'cleared' : '',
-        idx === state.currentCardIndex ? 'active' : '',
+        idx === activeIndex ? 'active' : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -429,13 +521,15 @@ function renderLessonScreen() {
   `;
 
   const letters = ['A', 'B', 'C'];
-  const quizChoicesHtml = card.quiz.choices
-    .map((choice, idx) => {
+  const choiceOrder = getQuizChoiceOrder(card.card_id);
+  const quizChoicesHtml = choiceOrder
+    .map((origIdx, displayIdx) => {
+      const choice = card.quiz.choices[origIdx];
       let extraClass = '';
       if (hasAnswered) {
-        if (idx === card.quiz.answer_index) {
+        if (origIdx === card.quiz.answer_index) {
           extraClass = 'is-correct';
-        } else if (idx === selectedChoice) {
+        } else if (origIdx === selectedChoice) {
           extraClass = 'is-wrong';
         }
       }
@@ -445,10 +539,10 @@ function renderLessonScreen() {
           class="quiz-choice-btn ${extraClass}"
           data-action="answer-quiz"
           data-card-id="${escapeHtml(card.card_id)}"
-          data-choice-index="${idx}"
+          data-choice-index="${origIdx}"
           ${hasAnswered ? 'disabled' : ''}
         >
-          <span class="choice-letter">${letters[idx]}</span>
+          <span class="choice-letter">${letters[displayIdx]}</span>
           <span>${escapeHtml(choice)}</span>
         </button>
       `;
@@ -462,26 +556,43 @@ function renderLessonScreen() {
         <p>${escapeHtml(card.quiz.explanation_ja)}</p>
         ${
           !isCorrectAnswer
-            ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" data-action="retry-quiz" data-card-id="${escapeHtml(card.card_id)}">もう一度答える</button>`
+            ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" data-action="retry-quiz" data-card-id="${escapeHtml(card.card_id)}">もう一度答える（シャッフル）</button>`
             : ''
         }
       </div>
     `
     : '';
 
-  const stageProgress = getStageProgress(state.currentStageId);
-  const isLastCardInStage = state.currentCardIndex === stageCards.length - 1;
+  const remainingUncleared = state.cards.filter((c) => !state.clearedIds.has(c.card_id)).length;
+  const stageProgress = getStageProgress(stage.id);
+  const isLastCard = activeIndex === activeCards.length - 1;
   const nextStageWithCards =
     STAGES.find((s) => s.id > state.currentStageId && getStageCards(s.id).length > 0) || null;
 
   return `
     <div class="section-stack">
-      <div class="lesson-topbar">
-        <select id="lesson-stage-select" class="stage-select-pill" aria-label="ステージ切替">
-          ${stageOptionsHtml}
-        </select>
-        <span class="card-counter-pill">${state.currentCardIndex + 1} / ${stageCards.length}</span>
-      </div>
+      ${
+        isReviewMode
+          ? `
+          <div class="review-banner">
+            <div>
+              <p class="review-banner-title">🔥 未クリア集中復習モード（${activeIndex + 1} / ${activeCards.length}）</p>
+              <p class="review-banner-sub">残り未クリア：全ステージ合計 ${remainingUncleared}枚</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-action="exit-review">
+              通常モードへ
+            </button>
+          </div>
+        `
+          : `
+          <div class="lesson-topbar">
+            <select id="lesson-stage-select" class="stage-select-pill" aria-label="ステージ切替">
+              ${stageOptionsHtml}
+            </select>
+            <span class="card-counter-pill">${activeIndex + 1} / ${activeCards.length}</span>
+          </div>
+        `
+      }
 
       <div class="card-dots" aria-label="カード進捗">${dotsHtml}</div>
 
@@ -557,7 +668,7 @@ function renderLessonScreen() {
 
       <section class="quiz-card" aria-label="3択クイズ">
         <div class="quiz-header">
-          <span class="quiz-label">🎯 3択クイズ</span>
+          <span class="quiz-label">🎯 3択クイズ（シャッフル出題）</span>
           <button
             type="button"
             class="btn btn-secondary btn-sm"
@@ -604,17 +715,27 @@ function renderLessonScreen() {
       </section>
 
       ${
-        isLastCardInStage && stageProgress.complete
+        isReviewMode && isLastCard && remainingUncleared === 0
           ? `
           <div class="stage-clear-banner">
-            <h3>🏆 Stage ${stage.id}「${escapeHtml(stage.name_ja)}」クリア！</h3>
-            <p>このステージの登録カード（${stageCards.length}枚）をすべてクリアしました。</p>
+            <h3>🏆 全ステージの未クリアカードを制覇！</h3>
+            <p>登録されている全 ${state.cards.length} 枚のカードをクリアしました。</p>
             <button type="button" class="btn btn-primary btn-sm" data-action="go-tab" data-tab="home">
               教室マップへ戻る
             </button>
           </div>
         `
-          : ''
+          : !isReviewMode && isLastCard && stageProgress.complete
+            ? `
+          <div class="stage-clear-banner">
+            <h3>🏆 Stage ${stage.id}「${escapeHtml(stage.name_ja)}」クリア！</h3>
+            <p>このステージの登録カード（${activeCards.length}枚）をすべてクリアしました。</p>
+            <button type="button" class="btn btn-primary btn-sm" data-action="go-tab" data-tab="home">
+              教室マップへ戻る
+            </button>
+          </div>
+        `
+            : ''
       }
 
       <div class="lesson-footer-nav">
@@ -622,16 +743,20 @@ function renderLessonScreen() {
           type="button"
           class="btn btn-outline"
           data-action="prev-card"
-          ${state.currentCardIndex === 0 ? 'disabled' : ''}
+          ${activeIndex === 0 ? 'disabled' : ''}
         >
           ← 前のカード
         </button>
         ${
-          !isLastCardInStage
-            ? `<button type="button" class="btn btn-primary" data-action="next-card">次のカードへ →</button>`
-            : nextStageWithCards
-              ? `<button type="button" class="btn btn-navy" data-action="open-stage" data-stage-id="${nextStageWithCards.id}">Stage ${nextStageWithCards.id} へ →</button>`
-              : `<button type="button" class="btn btn-navy" data-action="go-tab" data-tab="home">教室マップへ戻る</button>`
+          !isLastCard
+            ? `<button type="button" class="btn btn-primary" data-action="next-card">${isReviewMode ? '次の未クリアへ →' : '次のカードへ →'}</button>`
+            : isReviewMode
+              ? remainingUncleared > 0
+                ? `<button type="button" class="btn btn-primary" data-action="start-review">残り ${remainingUncleared}枚をもう一度復習</button>`
+                : `<button type="button" class="btn btn-navy" data-action="go-tab" data-tab="home">教室マップへ戻る</button>`
+              : nextStageWithCards
+                ? `<button type="button" class="btn btn-navy" data-action="open-stage" data-stage-id="${nextStageWithCards.id}">Stage ${nextStageWithCards.id} へ →</button>`
+                : `<button type="button" class="btn btn-navy" data-action="go-tab" data-tab="home">教室マップへ戻る</button>`
         }
       </div>
     </div>
@@ -643,6 +768,7 @@ function renderLessonScreen() {
    ========================================================= */
 function renderNotesScreen() {
   const f = state.noteForm;
+  const isEditing = Boolean(state.editingEntryId);
 
   const sourceSegmentHtml = SOURCE_TYPES.map(
     (src) => `
@@ -678,10 +804,14 @@ function renderNotesScreen() {
   const filteredQueue =
     state.noteFilterStage === 'all'
       ? state.queue
-      : state.queue.filter((item) => item.stage_id === Number(state.noteFilterStage));
+      : state.noteFilterStage === 'pending'
+        ? state.queue.filter((item) => item.status !== 'processed')
+        : state.queue.filter((item) => item.stage_id === Number(state.noteFilterStage));
 
+  const pendingTotal = getPendingQueueItems().length;
   const filterChipsHtml = [
     `<button type="button" class="chip-btn ${state.noteFilterStage === 'all' ? 'active' : ''}" data-action="filter-notes" data-stage="all">すべて (${state.queue.length})</button>`,
+    `<button type="button" class="chip-btn ${state.noteFilterStage === 'pending' ? 'active' : ''}" data-action="filter-notes" data-stage="pending">未処理のみ (${pendingTotal})</button>`,
     ...STAGES.map((s) => {
       const count = state.queue.filter((q) => q.stage_id === s.id).length;
       if (count === 0) return '';
@@ -694,7 +824,7 @@ function renderNotesScreen() {
       ? `
       <div class="empty-state">
         <span class="empty-state-icon">📝</span>
-        <p>記録された旅ノートがありません。</p>
+        <p>表示できる旅ノートがありません。</p>
         <p>上のフォームから現地で気になった英語やメモを追加しましょう。</p>
       </div>
     `
@@ -702,23 +832,42 @@ function renderNotesScreen() {
           .map((item) => {
             const stage = STAGE_MAP.get(item.stage_id);
             const srcObj = SOURCE_TYPES.find((s) => s.id === item.source_type) || SOURCE_TYPES[0];
+            const isProcessed = item.status === 'processed';
             return `
-              <article class="queue-card">
+              <article class="queue-card ${isProcessed ? 'is-processed' : ''}">
                 <div class="queue-card-top">
                   <div class="queue-badges">
                     <span class="source-badge ${escapeHtml(item.source_type)}">${srcObj.icon} ${srcObj.label}</span>
                     <span class="tag-chip">${stage ? `${stage.icon} S${stage.id} ${escapeHtml(stage.name_ja)}` : `Stage ${item.stage_id}`}</span>
-                    <span class="tag-chip">${escapeHtml(item.status)}</span>
                   </div>
-                  <button
-                    type="button"
-                    class="delete-btn"
-                    data-action="delete-note"
-                    data-entry-id="${escapeHtml(item.entry_id)}"
-                    aria-label="この旅ノートを削除"
-                  >
-                    削除
-                  </button>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button
+                      type="button"
+                      class="status-toggle-btn ${isProcessed ? 'is-processed' : ''}"
+                      data-action="toggle-note-status"
+                      data-entry-id="${escapeHtml(item.entry_id)}"
+                      title="未処理・処理済みを切り替え"
+                    >
+                      ${isProcessed ? '✓ 処理済' : '未処理'}
+                    </button>
+                    <button
+                      type="button"
+                      class="note-edit-btn"
+                      data-action="edit-note"
+                      data-entry-id="${escapeHtml(item.entry_id)}"
+                    >
+                      編集
+                    </button>
+                    <button
+                      type="button"
+                      class="delete-btn"
+                      data-action="delete-note"
+                      data-entry-id="${escapeHtml(item.entry_id)}"
+                      aria-label="この旅ノートを削除"
+                    >
+                      削除
+                    </button>
+                  </div>
                 </div>
                 ${item.raw_text ? `<p class="queue-raw">${escapeHtml(item.raw_text)}</p>` : ''}
                 ${item.user_memo ? `<p class="queue-memo">${escapeHtml(item.user_memo)}</p>` : ''}
@@ -759,12 +908,26 @@ function renderNotesScreen() {
     <div class="section-stack">
       <form id="note-form" class="card section-stack" novalidate>
         <div class="section-heading" style="margin:0;">
-          <h2>旅先メモを素早く追加</h2>
+          <h2>${isEditing ? '旅先メモを編集' : '旅先メモを素早く追加'}</h2>
           <span>端末に自動保存</span>
         </div>
-        <p style="margin:0; font-size:0.78rem; color:var(--text-muted);">
-          ※旅先ではオフライン記録に専念します。日本語訳・カタカナ・クイズ化は帰国後に <code>queue.json</code> をColabへ渡して一括生成する設計です。
-        </p>
+
+        ${
+          isEditing
+            ? `
+            <div class="editing-banner">
+              <span>✏️ 編集中：${escapeHtml(state.editingEntryId)}</span>
+              <button type="button" class="btn btn-outline btn-sm" data-action="cancel-edit-note">
+                キャンセル
+              </button>
+            </div>
+          `
+            : `
+            <p style="margin:0; font-size:0.78rem; color:var(--text-muted);">
+              ※旅先ではオフライン記録に専念します。日本語訳・カタカナ・クイズ化は帰国後に <code>queue.json</code> をColabへ渡して一括生成する設計です。
+            </p>
+          `
+        }
 
         <div class="form-group">
           <span class="form-label">記録タイプ（source_type）</span>
@@ -775,10 +938,15 @@ function renderNotesScreen() {
           f.source_type === 'ocr'
             ? `
             <div class="ocr-helper-box">
-              <span>📷 試作版OCR：看板や案内文を貼り付け、またはダミー入力で試せます。</span>
-              <button type="button" class="btn btn-navy btn-sm" data-action="fill-ocr-dummy">
-                ダミー入力
-              </button>
+              <span>📷 iPhoneのカメラ／写真アプリで看板やメニューの英語を長押しコピー（テキスト認識表示）して、下のボタンから即貼り付けできます。</span>
+              <div class="ocr-helper-actions">
+                <button type="button" class="btn btn-navy btn-sm" data-action="paste-clipboard">
+                  📋 クリップボード貼付
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" data-action="fill-ocr-dummy">
+                  ダミー入力
+                </button>
+              </div>
             </div>
           `
             : ''
@@ -829,14 +997,14 @@ function renderNotesScreen() {
         </div>
 
         <button type="submit" class="btn btn-primary btn-block">
-          <span>＋</span>
-          <span>旅ノート（キュー）に追加</span>
+          <span>${isEditing ? '✓' : '＋'}</span>
+          <span>${isEditing ? '変更を保存' : '旅ノート（キュー）に追加'}</span>
         </button>
       </form>
 
       <div class="section-heading">
         <h2>保存済みキュー一覧</h2>
-        <span>全 ${state.queue.length} 件</span>
+        <span>全 ${state.queue.length} 件（未処理 ${pendingTotal} 件）</span>
       </div>
 
       <div class="quick-chips">${filterChipsHtml}</div>
@@ -902,6 +1070,15 @@ function renderDataScreen() {
           <span>⬇️</span>
           <span>queue.json をダウンロード（${pendingCount}件）</span>
         </button>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm btn-block"
+          data-action="mark-all-processed"
+          ${pendingCount === 0 ? 'disabled' : ''}
+        >
+          <span>✓</span>
+          <span>Colab出力後：未処理 ${pendingCount}件をまとめて「処理済」にする</span>
+        </button>
       </section>
 
       <section class="card section-stack">
@@ -910,12 +1087,35 @@ function renderDataScreen() {
           <span>現在 ${state.cards.length} 枚</span>
         </div>
         <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
-          Colabで生成した <code>lesson_cards.json</code> を選択して取り込みます。不正なJSONの場合はエラーを表示し既存データを保護します。
+          Colabで生成した <code>lesson_cards.json</code> を取り込みます。既定の「追記マージ」なら既存カードを消さずに新しいカードだけ追加・更新できます。
         </p>
+
+        <div class="form-group">
+          <span class="form-label">読み込み方式</span>
+          <div class="import-mode-group">
+            <button
+              type="button"
+              class="segment-btn ${state.importMode === 'merge' ? 'active' : ''}"
+              data-action="set-import-mode"
+              data-import-mode="merge"
+            >
+              ➕ 追記マージ（推奨）
+            </button>
+            <button
+              type="button"
+              class="segment-btn ${state.importMode === 'replace' ? 'active' : ''}"
+              data-action="set-import-mode"
+              data-import-mode="replace"
+            >
+              ♻️ すべて上書き
+            </button>
+          </div>
+        </div>
+
         <label class="file-dropzone" for="import-cards-input">
           <span style="font-size:1.7rem;" aria-hidden="true">📂</span>
           <strong>lesson_cards.json を選択して読み込む</strong>
-          <span>schema_version 1.0（card_id / answer_index / partner_en 対応）</span>
+          <span>${state.importMode === 'merge' ? '既存カードを保持しつつ新規追加・同一ID更新します' : '現在のカードをすべて新しいJSONで置き換えます'}</span>
         </label>
         <input
           id="import-cards-input"
@@ -1065,22 +1265,35 @@ async function handleImportFile(file) {
 
     const schemaVersion =
       !Array.isArray(parsed) && parsed?.schema_version ? String(parsed.schema_version) : '1.0';
-    state.cards = validated.cards;
-    state.meta = saveCards(state.cards, 'imported', schemaVersion);
-    state.quizAnswers = {};
-    state.currentCardIndex = 0;
 
-    const firstStageWithCards = STAGES.find((s) => getStageCards(s.id).length > 0);
-    if (firstStageWithCards) {
-      state.currentStageId = firstStageWithCards.id;
+    if (state.importMode === 'merge') {
+      const merged = mergeLessonCards(state.cards, validated.cards);
+      state.cards = merged.cards;
+      state.meta = saveCards(state.cards, 'imported', schemaVersion);
+      state.importFeedback = {
+        type: 'success',
+        message: `✅ ${file.name} を追記マージしました（新規 ${merged.added}枚・更新 ${merged.updated}枚 / 合計 ${state.cards.length}枚）。`,
+      };
+      showToast(`新規 ${merged.added}枚・更新 ${merged.updated}枚を取り込みました`, 'success');
+    } else {
+      state.cards = validated.cards;
+      state.meta = saveCards(state.cards, 'imported', schemaVersion);
+      state.quizAnswers = {};
+      state.quizChoiceOrders = {};
+      state.currentCardIndex = 0;
+      const firstStageWithCards = STAGES.find((s) => getStageCards(s.id).length > 0);
+      if (firstStageWithCards) {
+        state.currentStageId = firstStageWithCards.id;
+      }
+      const coveredStages = new Set(state.cards.map((c) => c.stage_id)).size;
+      state.importFeedback = {
+        type: 'success',
+        message: `✅ ${file.name} で上書き読み込みしました（${state.cards.length}枚 / ${coveredStages}ステージ）。`,
+      };
+      showToast(`${state.cards.length}枚のレッスンカードで上書きしました`, 'success');
     }
 
-    const coveredStages = new Set(state.cards.map((c) => c.stage_id)).size;
-    state.importFeedback = {
-      type: 'success',
-      message: `✅ ${file.name} を読み込みました（${state.cards.length}枚のカード / ${coveredStages}ステージ）。レッスン画面に反映済みです。`,
-    };
-    showToast(`${state.cards.length}枚のレッスンカードを読み込みました`, 'success');
+    state.lessonMode = 'stage';
     render();
   } catch (err) {
     state.importFeedback = {
@@ -1090,6 +1303,13 @@ async function handleImportFile(file) {
     showToast('ファイルの読み込みに失敗しました', 'error');
     render();
   }
+}
+
+function resetNoteForm() {
+  state.editingEntryId = null;
+  state.noteForm.raw_text = '';
+  state.noteForm.user_memo = '';
+  state.noteForm.location_tag = '';
 }
 
 function attachEvents() {
@@ -1119,6 +1339,18 @@ function attachEvents() {
         break;
       }
 
+      case 'start-review': {
+        startReviewMode();
+        break;
+      }
+
+      case 'exit-review': {
+        state.lessonMode = 'stage';
+        state.safetyOpen = false;
+        render();
+        break;
+      }
+
       case 'go-tab': {
         switchTab(target.dataset.tab);
         break;
@@ -1127,7 +1359,11 @@ function attachEvents() {
       case 'jump-card': {
         stopSpeaking();
         state.speakingKey = null;
-        state.currentCardIndex = Number(target.dataset.index);
+        if (state.lessonMode === 'review') {
+          state.reviewIndex = Number(target.dataset.index);
+        } else {
+          state.currentCardIndex = Number(target.dataset.index);
+        }
         state.safetyOpen = false;
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1135,7 +1371,16 @@ function attachEvents() {
       }
 
       case 'prev-card': {
-        if (state.currentCardIndex > 0) {
+        if (state.lessonMode === 'review') {
+          if (state.reviewIndex > 0) {
+            stopSpeaking();
+            state.speakingKey = null;
+            state.reviewIndex -= 1;
+            state.safetyOpen = false;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        } else if (state.currentCardIndex > 0) {
           stopSpeaking();
           state.speakingKey = null;
           state.currentCardIndex -= 1;
@@ -1147,14 +1392,25 @@ function attachEvents() {
       }
 
       case 'next-card': {
-        const stageCards = getStageCards(state.currentStageId);
-        if (state.currentCardIndex < stageCards.length - 1) {
-          stopSpeaking();
-          state.speakingKey = null;
-          state.currentCardIndex += 1;
-          state.safetyOpen = false;
-          render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (state.lessonMode === 'review') {
+          if (state.reviewIndex < state.reviewCardIds.length - 1) {
+            stopSpeaking();
+            state.speakingKey = null;
+            state.reviewIndex += 1;
+            state.safetyOpen = false;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        } else {
+          const stageCards = getStageCards(state.currentStageId);
+          if (state.currentCardIndex < stageCards.length - 1) {
+            stopSpeaking();
+            state.speakingKey = null;
+            state.currentCardIndex += 1;
+            state.safetyOpen = false;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         }
         break;
       }
@@ -1195,6 +1451,7 @@ function attachEvents() {
       case 'retry-quiz': {
         const cardId = target.dataset.cardId;
         delete state.quizAnswers[cardId];
+        state.quizChoiceOrders[cardId] = createShuffledIndices(3);
         render();
         break;
       }
@@ -1216,6 +1473,26 @@ function attachEvents() {
       case 'set-source-type': {
         state.noteForm.source_type = target.dataset.sourceType;
         render();
+        break;
+      }
+
+      case 'paste-clipboard': {
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+          showToast('このブラウザでは自動貼付非対応のため、入力欄を長押ししてペーストしてください', 'error');
+          return;
+        }
+        try {
+          const clipText = await navigator.clipboard.readText();
+          if (!clipText.trim()) {
+            showToast('クリップボードにテキストが見つかりませんでした', 'error');
+            return;
+          }
+          state.noteForm.raw_text = clipText.trim();
+          showToast('クリップボードから貼り付けました 📋', 'success');
+          render();
+        } catch {
+          showToast('貼付権限が許可されませんでした。入力欄を長押ししてペーストしてください', 'error');
+        }
         break;
       }
 
@@ -1243,9 +1520,50 @@ function attachEvents() {
         break;
       }
 
+      case 'edit-note': {
+        const entryId = target.dataset.entryId;
+        const item = state.queue.find((q) => q.entry_id === entryId);
+        if (!item) return;
+        state.editingEntryId = item.entry_id;
+        state.noteForm = {
+          source_type: item.source_type,
+          stage_id: item.stage_id,
+          raw_text: item.raw_text,
+          user_memo: item.user_memo,
+          location_tag: item.location_tag,
+        };
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      }
+
+      case 'cancel-edit-note': {
+        resetNoteForm();
+        render();
+        break;
+      }
+
+      case 'toggle-note-status': {
+        const entryId = target.dataset.entryId;
+        const item = state.queue.find((q) => q.entry_id === entryId);
+        if (!item) return;
+        item.status = item.status === 'processed' ? 'pending' : 'processed';
+        saveQueue(state.queue);
+        showToast(
+          item.status === 'processed'
+            ? '「処理済」にしました（queue.json出力対象外）'
+            : '「未処理」に戻しました（queue.json出力対象）'
+        );
+        render();
+        break;
+      }
+
       case 'delete-note': {
         const entryId = target.dataset.entryId;
         state.queue = state.queue.filter((item) => item.entry_id !== entryId);
+        if (state.editingEntryId === entryId) {
+          resetNoteForm();
+        }
         saveQueue(state.queue);
         showToast('旅ノートを削除しました');
         render();
@@ -1259,6 +1577,26 @@ function attachEvents() {
         break;
       }
 
+      case 'mark-all-processed': {
+        const pending = getPendingQueueItems();
+        if (pending.length === 0) return;
+        const confirmed = window.confirm(
+          `未処理の旅ノート ${pending.length} 件をすべて「処理済（processed）」に変更しますか？（ノート自体は履歴として残ります）`
+        );
+        if (!confirmed) return;
+        state.queue = state.queue.map((item) => ({ ...item, status: 'processed' }));
+        saveQueue(state.queue);
+        showToast(`${pending.length} 件を「処理済」にしました ✓`, 'success');
+        render();
+        break;
+      }
+
+      case 'set-import-mode': {
+        state.importMode = target.dataset.importMode === 'replace' ? 'replace' : 'merge';
+        render();
+        break;
+      }
+
       case 'reload-sample': {
         const confirmed = window.confirm(
           'data/lesson_cards.json と data/queue.json の初期サンプルを再読み込みして上書きしますか？'
@@ -1269,8 +1607,11 @@ function attachEvents() {
           state.cards = reloaded.cards;
           state.queue = reloaded.queue;
           state.meta = reloaded.meta;
+          state.lessonMode = 'stage';
           state.quizAnswers = {};
+          state.quizChoiceOrders = {};
           state.currentCardIndex = 0;
+          resetNoteForm();
           const firstWithCards = STAGES.find((s) => getStageCards(s.id).length > 0);
           if (firstWithCards) state.currentStageId = firstWithCards.id;
           state.importFeedback = {
@@ -1290,6 +1631,8 @@ function attachEvents() {
         if (!confirmed) return;
         state.clearedIds.clear();
         state.quizAnswers = {};
+        state.quizChoiceOrders = {};
+        state.lessonMode = 'stage';
         saveClearedIds(state.clearedIds);
         showToast('学習進捗をリセットしました');
         render();
@@ -1342,6 +1685,27 @@ function attachEvents() {
       return;
     }
 
+    if (state.editingEntryId) {
+      const editingId = state.editingEntryId;
+      state.queue = state.queue.map((item) =>
+        item.entry_id === editingId
+          ? {
+              ...item,
+              stage_id: Number(state.noteForm.stage_id) || 1,
+              source_type: state.noteForm.source_type,
+              raw_text: rawText || userMemo,
+              user_memo: userMemo || rawText,
+              location_tag: locationTag,
+            }
+          : item
+      );
+      saveQueue(state.queue);
+      resetNoteForm();
+      showToast(`旅ノートを更新しました（${editingId}）`, 'success');
+      render();
+      return;
+    }
+
     const now = new Date();
     const newItem = {
       entry_id: generateEntryId(state.queue, now),
@@ -1357,9 +1721,7 @@ function attachEvents() {
     state.queue = [newItem, ...state.queue];
     saveQueue(state.queue);
 
-    state.noteForm.raw_text = '';
-    state.noteForm.user_memo = '';
-    state.noteForm.location_tag = '';
+    resetNoteForm();
     state.noteFilterStage = 'all';
 
     showToast(`マイ旅ノートに追加しました（${newItem.entry_id}）`, 'success');
