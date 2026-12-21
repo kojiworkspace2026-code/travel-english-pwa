@@ -263,10 +263,15 @@ function renderHomeScreen() {
     const badgeClass = prog.total === 0 ? 'empty' : prog.complete ? 'done' : 'progress';
     const badgeLabel =
       prog.total === 0
-        ? '未追加 (0件)'
+        ? '0枚・未追加'
         : prog.complete
-          ? `✓ ${prog.cleared}/${prog.total} 完了`
-          : `${prog.cleared}/${prog.total} クリア`;
+          ? `✓ 完了 (${prog.total}枚)`
+          : `全${prog.total}枚`;
+
+    const progressLineHtml =
+      prog.total === 0
+        ? `<div class="stage-progress-meta"><span>カード未登録（データ管理から追加可）</span><span>0%</span></div>`
+        : `<div class="stage-progress-meta"><span>進捗：${prog.cleared} / ${prog.total} クリア</span><span>${pct}%</span></div>`;
 
     return `
       <button
@@ -283,6 +288,7 @@ function renderHomeScreen() {
           </div>
           <h3 class="stage-name">${escapeHtml(stage.name_ja)}</h3>
           <p class="stage-sub">${escapeHtml(stage.description_ja)}</p>
+          ${progressLineHtml}
           <div class="mini-progress" aria-hidden="true">
             <div class="mini-progress-fill" style="width: ${pct}%"></div>
           </div>
@@ -1060,7 +1066,7 @@ function renderDataScreen() {
           ${pendingCount === 0 ? 'disabled' : ''}
         >
           <span>✓</span>
-          <span>書き出し後：未処理 ${pendingCount}件を処理済にする</span>
+          <span>未処理 ${pendingCount}件を処理済みにする</span>
         </button>
       </section>
 
