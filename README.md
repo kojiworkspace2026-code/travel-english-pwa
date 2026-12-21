@@ -1,16 +1,57 @@
 # Travel English PWA
 
-常時稼働サーバー不要・オフライン対応・iPhone片手操作最優先の、自分専用旅行英会話PWAです。
+常時稼働サーバー不要・オフライン完結・iPhone片手操作最優先の、自分専用旅行英会話PWAです。
 
-## 主な画面（下部タブバー）
-1. **ホーム（Stage 1〜8 教室マップ）**: 空港・移動・ホテル・食事・買い物・ツアー・トラブル・雑談の8ステージを進捗バー付きで管理
-2. **レッスン・クイズ**: 英語フレーズ＋カタカナ発音ヒント＋日本語訳、Web Speech API 音声再生（通常 / ゆっくり）、折りたたみ式の緊急サバイバル単語＆お守りリアクション、3択クイズ、日常雑談分岐カード
-3. **マイ旅ノート**: 旅先でのメモ・調べた英語・OCRテキスト貼付をオフライン保存（オンライン時はワンタップの「🌐 Google翻訳で確認」リンク付き）
-4. **データ管理**: 未処理キューの `queue.json` エクスポートと、Colab生成済み `lesson_cards.json` のスキーマ検証付きインポート
+- **公開PWA URL（GitHub Pages）**: https://kojiworkspace2026-code.github.io/travel-english-pwa/
+- **Colab バッチ生成＆QLoRAノートブック**: https://colab.research.google.com/github/kojiworkspace2026-code/travel-english-pwa/blob/main/colab/batch_generate.ipynb
 
 ---
 
-## 1. ローカルでの起動方法（Mac）
+## 1. iPhone の Safari で「ホーム画面に追加」する手順
+
+1. iPhone の **Safari** で公開URL（https://kojiworkspace2026-code.github.io/travel-english-pwa/）を開きます。
+2. 画面下部の **共有ボタン（□に↑）** をタップします。
+3. 下へスクロールして **「ホーム画面に追加」** をタップします。
+4. アプリ名（`TravelEng`）とブルーのアイコンを確認し、右上の **「追加」** をタップします。
+5. ホーム画面に追加された **TravelEng** アイコンから起動します（URLバーなしの全画面PWAとして動作します）。
+
+> **更新を反映したいとき**: GitHub Pages へ新しいバージョンを反映したあと、iPhone のホーム画面アプリは一度タスク終了（下からスワイプで終了）して起動し直すと最新の Service Worker キャッシュへ切り替わります。
+
+---
+
+## 2. 機内モード（オフライン）での動作確認チェックリスト
+
+出発前に、オンラインで一度全画面を開いたあと **iPhone を機内モード（Wi-FiもOFF）** にして以下を確認しておくと安心です。
+
+- [ ] **画面表示**: ホーム画面アイコンから起動でき、上部に「オフライン」バッジが出て Stage 1〜8 の教室マップが表示されること
+- [ ] **レッスン閲覧**: 任意のステージを開き、英語フレーズ・カタカナ発音ヒント・お守りアコーディオン・3択クイズ・日常雑談カードが表示＆回答できること
+- [ ] **音声再生**: 「🔊 音声を聞く」「🐢 ゆっくり」ボタンで iPhone 本体のオフライン英語音声が再生されること（マナーモード解除・音量を確認）
+- [ ] **メモ追加**: 「📝 マイ旅ノート」で新しいメモを追加し、アプリを一度閉じて開き直しても消えずに保存されていること
+
+---
+
+## 3. 帰国後の定期ルーチン（旅ノート → 教材カード化）
+
+旅先で貯めたメモを、帰国後に自分のオリジナル教材カードへ変換する最短フローです。
+
+1. **`queue.json` を書き出す**
+   - PWA の **「📦 データ管理」** → **「旅先キューを書き出す」** から `queue.json` をダウンロードする。
+2. **Google Colab で `lesson_cards.json` を生成する**
+   - [batch_generate.ipynb](https://colab.research.google.com/github/kojiworkspace2026-code/travel-english-pwa/blob/main/colab/batch_generate.ipynb) を Colab（ランタイム：**T4 GPU**）で開く。
+   - **初回**: セル 2 で `RUN_LORA_FINETUNE = True` にして `queue.json` と `colab/sample_train.jsonl`（40件）をアップロードして実行（学習済み LoRA アダプタが Google Drive へ保存される）。
+   - **2回目以降**: セル 2 は既定値（`RUN_LORA_FINETUNE = False` / `LOAD_SAVED_LORA = True`）のまま `queue.json` のみアップロードして実行（学習スキップで高速生成）。
+   - 生成された `lesson_cards.json` をダウンロードし、最後のセルで `runtime.unassign()` を実行してクレジットを節約する。
+   - 詳細は [colab/README.md](colab/README.md) を参照。
+3. **PWA へ取り込む**
+   - PWA の **「📦 データ管理」** → **「教材カードを取り込む」** で取り込み方式を **「➕ 追記マージ」** にし、ダウンロードした `lesson_cards.json` を読み込む。
+4. **キューを処理済み（`done`）にして重複生成を防ぐ**
+   - 取り込みが確認できたら、**「旅先キューを書き出す」** カード内の **「✓ 一括で処理済(done)」**（履歴を残したい場合）または **「🗑️ キューをクリア」** を押しておく。
+
+> **バックアップのすすめ**: 機種変更や Safari の履歴消去を行う前に、「📦 データ管理」下部の **「💾 全バックアップ」** で学習進捗・マイ旅ノート・教材カードをまるごと JSON 保存しておくと、いつでも **「📂 復元する」** から元に戻せます。
+
+---
+
+## ローカルでの起動方法（Mac）
 
 ```bash
 cd /Users/koji/Projects/English-Learning-App
@@ -18,57 +59,3 @@ python3 -m http.server 8000
 ```
 
 ブラウザで `http://localhost:8000/` を開きます。
-
-> **注意**: iPhone実機で Service Worker（オフライン起動）と「ホーム画面に追加」のPWA機能をフル動作させるには **HTTPS配信** が必要です。次の GitHub Pages 公開を使うと無料で簡単にHTTPS化できます。
-
----
-
-## 2. GitHub Pages で無料公開する手順
-
-このリポジトリには自動公開用ワークフロー（`.github/workflows/deploy-pages.yml`）と `.nojekyll` を同梱しています。
-
-1. GitHub で新しいリポジトリ（例: `travel-english-pwa`）を作成します（**Public** 推奨。Private リポジトリでの Pages は有料プランが必要です）。
-2. ローカルで初回コミットして `main` ブランチへ push します：
-   ```bash
-   cd /Users/koji/Projects/English-Learning-App
-   git init
-   git branch -M main
-   git add .
-   git commit -m "Initial commit: Travel English PWA"
-   git remote add origin https://github.com/<あなたのユーザー名>/travel-english-pwa.git
-   git push -u origin main
-   ```
-3. GitHub リポジトリの **Settings → Pages** を開きます。
-4. **Build and deployment → Source** を **GitHub Actions** に切り替えます。
-5. 数十秒〜1分ほどで Actions タブのデプロイが完了し、`https://<あなたのユーザー名>.github.io/travel-english-pwa/` が発行されます。
-
----
-
-## 3. iPhone（Safari）でPWAとしてホーム画面に追加する手順
-
-1. iPhone の **Safari** で公開URL（`https://<ユーザー名>.github.io/travel-english-pwa/`）を開きます。
-2. 画面下部の **共有ボタン（□に↑）** をタップします。
-3. **「ホーム画面に追加」** を選び、名前を確認して **「追加」** をタップします。
-4. ホーム画面の **TravelEng** アイコンから起動します（ブラウザのURLバーが消え、アプリ画面として全画面表示されます）。
-5. **オフライン動作確認**:
-   - 一度オンラインでアプリを開き、Stage 1〜8が表示されたことを確認します。
-   - iPhone を **機内モード** にしてアプリを再起動し、レッスン閲覧・クイズ回答・マイ旅ノートへの追加ができることを確認します。
-
----
-
-## 4. Google Colab で `queue.json` → `lesson_cards.json` を生成する手順
-
-帰国後（または旅の合間）に、貯めた旅ノートから新しい教材カードを一括生成できます。
-
-1. PWA の **「📦 データ管理」** → **「queue.json をダウンロード」** で未処理メモを書き出します。
-2. Google Colab を開き、[colab/generate_lesson_cards.ipynb](colab/generate_lesson_cards.ipynb) をアップロード（またはGitHub連携で開く）します。
-3. Colab 左メニューの **鍵アイコン（シークレット）** に `GEMINI_API_KEY` を登録し、「ノートブックからのアクセス」を ON にします。
-4. 上から順にセルを実行し、`queue.json` をアップロードすると、スキーマ検証済みの `lesson_cards.json` が自動ダウンロードされます。
-5. PWA の **「📦 データ管理」** → **「lesson_cards.json を選択して読み込む」** で取り込むと、即座にレッスン画面へ反映されます。
-
-### MacローカルのCLIからテストする場合（ドライラン）
-APIキーなしでもキュー検証とプロンプト確認ができます：
-
-```bash
-python3 colab/generate_lesson_cards.py --queue data/queue.json --existing data/lesson_cards.json --dry-run
-```

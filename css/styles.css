@@ -1835,6 +1835,31 @@ textarea.form-control {
   padding-bottom: 0;
 }
 
+.backup-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+}
+
+.subtle-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.subtle-reset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subtle-reset-row .btn {
+  flex: 1;
+  min-width: 140px;
+  font-size: 0.84rem;
+}
+
 .empty-state {
   text-align: center;
   padding: 36px 20px;

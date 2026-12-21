@@ -6,17 +6,21 @@ import {
   STAGES,
 } from './constants.js';
 import {
+  buildFullBackupPayload,
   buildQueueExportPayload,
   downloadJsonFile,
   escapeHtml,
   formatLocalIsoTimestamp,
   generateEntryId,
+  isQueueItemDone,
   loadInitialData,
   mergeLessonCards,
   reloadSampleData,
+  resetAllToInitialState,
   saveCards,
   saveClearedIds,
   saveQueue,
+  validateFullBackupPayload,
   validateLessonCardsPayload,
 } from './storage.js';
 import { isSpeechSupported, speakEnglish, stopSpeaking } from './speech.js';
@@ -55,6 +59,7 @@ const state = {
   // Data screen state
   importMode: 'merge', // 'merge' | 'replace'
   importFeedback: null, // { type: 'success' | 'error', message: string }
+  backupFeedback: null, // { type: 'success' | 'error', message: string }
 };
 
 const els = {
@@ -103,7 +108,7 @@ function getOverallProgress() {
 }
 
 function getPendingQueueItems() {
-  return state.queue.filter((item) => item.status !== 'processed');
+  return state.queue.filter((item) => !isQueueItemDone(item));
 }
 
 function findNextUncompletedTarget() {
@@ -814,7 +819,7 @@ function renderNotesScreen() {
     state.noteFilterStage === 'all'
       ? state.queue
       : state.noteFilterStage === 'pending'
-        ? state.queue.filter((item) => item.status !== 'processed')
+        ? state.queue.filter((item) => !isQueueItemDone(item))
         : state.queue.filter((item) => item.stage_id === Number(state.noteFilterStage));
 
   const pendingTotal = getPendingQueueItems().length;
@@ -841,7 +846,7 @@ function renderNotesScreen() {
           .map((item) => {
             const stage = STAGE_MAP.get(item.stage_id);
             const srcObj = SOURCE_TYPES.find((s) => s.id === item.source_type) || SOURCE_TYPES[0];
-            const isProcessed = item.status === 'processed';
+            const isProcessed = isQueueItemDone(item);
             return `
               <article class="queue-card ${isProcessed ? 'is-processed' : ''}">
                 <div class="queue-badges">
@@ -852,7 +857,7 @@ function renderNotesScreen() {
                     data-entry-id="${escapeHtml(item.entry_id)}"
                     title="タップして未処理・処理済みを切替"
                   >
-                    ${isProcessed ? '✓ 処理済' : '● 未処理'}
+                    ${isProcessed ? '✓ 処理済 (done)' : '● 未処理'}
                   </button>
                   <span class="tag-chip accent">${stage ? `${stage.icon} S${stage.id} ${escapeHtml(stage.name_ja)}` : `Stage ${item.stage_id}`}</span>
                   ${item.location_tag ? `<span class="tag-chip location">📍 ${escapeHtml(item.location_tag)}</span>` : ''}
@@ -1037,6 +1042,14 @@ function renderDataScreen() {
     `
     : '';
 
+  const backupFeedbackHtml = state.backupFeedback
+    ? `
+      <div class="alert-box ${state.backupFeedback.type === 'error' ? 'alert-error' : 'alert-success'}" role="alert">
+        ${escapeHtml(state.backupFeedback.message)}
+      </div>
+    `
+    : '';
+
   return `
     <div class="section-stack">
       <section class="card section-stack" aria-label="旅先キューの書き出し">
@@ -1048,7 +1061,7 @@ function renderDataScreen() {
           </div>
         </div>
         <p class="form-helper-note">
-          マイ旅ノートに貯めた未処理（<code>pending</code>）の記録を Colab 用の <code>queue.json</code> として保存します。
+          マイ旅ノートに貯めた未処理（<code>pending</code>）の記録を Colab 用の <code>queue.json</code> として保存します。重複生成を防ぐため、Colab へ渡したあとは処理済み（<code>done</code>）またはクリアにしておくと安心です。
         </p>
         <button
           type="button"
@@ -1059,15 +1072,26 @@ function renderDataScreen() {
           <span>⬇️</span>
           <span>queue.json を書き出す（${pendingCount}件）</span>
         </button>
-        <button
-          type="button"
-          class="btn btn-outline btn-block"
-          data-action="mark-all-processed"
-          ${pendingCount === 0 ? 'disabled' : ''}
-        >
-          <span>✓</span>
-          <span>未処理 ${pendingCount}件を処理済みにする</span>
-        </button>
+        <div class="form-grid-2">
+          <button
+            type="button"
+            class="btn btn-outline btn-compact"
+            data-action="mark-all-processed"
+            ${pendingCount === 0 ? 'disabled' : ''}
+          >
+            <span>✓</span>
+            <span>一括で処理済(done)</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger-outline btn-compact"
+            data-action="clear-queue"
+            ${state.queue.length === 0 ? 'disabled' : ''}
+          >
+            <span>🗑️</span>
+            <span>キューをクリア</span>
+          </button>
+        </div>
       </section>
 
       <section class="card section-stack" aria-label="教材カードの取り込み">
@@ -1118,9 +1142,9 @@ function renderDataScreen() {
         ${feedbackHtml}
       </section>
 
-      <section class="card section-stack" aria-label="端末データ状態">
+      <section class="subtle-card section-stack" aria-label="バックアップと初期化管理">
         <div class="section-heading" style="margin:0;">
-          <h2>端末データ・オフライン状態</h2>
+          <h2>バックアップ・端末データ管理</h2>
           <span>LocalStorage</span>
         </div>
         <ul class="info-list">
@@ -1137,17 +1161,46 @@ function renderDataScreen() {
             <strong>${cleared} / ${total} カードクリア</strong>
           </li>
           <li>
-            <span>最終更新</span>
-            <strong>${escapeHtml(state.meta.updatedAt ? formatDateJa(state.meta.updatedAt) : '—')}</strong>
+            <span>旅ノート件数</span>
+            <strong>全 ${state.queue.length} 件（未処理 ${pendingCount} 件）</strong>
           </li>
         </ul>
 
+        <div class="backup-divider"></div>
+
+        <p class="form-helper-note">
+          誤操作や機種変更に備えて、学習進捗・マイ旅ノート・教材カードの全データを1つのJSONファイルにバックアップ／復元できます。
+        </p>
+
         <div class="form-grid-2">
-          <button type="button" class="btn btn-outline" data-action="reload-sample">
+          <button type="button" class="btn btn-outline btn-compact" data-action="export-backup">
+            <span>💾</span>
+            <span>全バックアップ</span>
+          </button>
+          <label class="btn btn-outline btn-compact" for="import-backup-input" style="cursor:pointer;">
+            <span>📂</span>
+            <span>復元する</span>
+          </label>
+        </div>
+        <input
+          id="import-backup-input"
+          type="file"
+          accept=".json,application/json"
+          class="hidden"
+        />
+        ${backupFeedbackHtml}
+
+        <div class="backup-divider"></div>
+
+        <div class="subtle-reset-row">
+          <button type="button" class="btn btn-secondary btn-compact" data-action="reload-sample">
             サンプル再読込
           </button>
-          <button type="button" class="btn btn-danger-outline" data-action="reset-progress">
+          <button type="button" class="btn btn-danger-outline btn-compact" data-action="reset-progress">
             進捗リセット
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-compact" data-action="factory-reset">
+            すべて初期化
           </button>
         </div>
       </section>
@@ -1293,6 +1346,70 @@ async function handleImportFile(file) {
       message: `ファイルの読み込みに失敗しました：${err.message}`,
     };
     showToast('ファイルの読み込みに失敗しました', 'error');
+    render();
+  }
+}
+
+async function handleBackupRestoreFile(file) {
+  if (!file) return;
+  const confirmed = window.confirm(
+    `バックアップファイル「${file.name}」から全データ（教材カード・旅ノート・学習進捗）を復元して現在のデータを上書きしますか？`
+  );
+  if (!confirmed) return;
+
+  try {
+    const text = await file.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (parseErr) {
+      state.backupFeedback = {
+        type: 'error',
+        message: `バックアップJSONの構文エラーです：${parseErr.message}`,
+      };
+      showToast('バックアップの復元に失敗しました', 'error');
+      render();
+      return;
+    }
+
+    const validated = validateFullBackupPayload(parsed);
+    if (!validated.ok) {
+      state.backupFeedback = {
+        type: 'error',
+        message: `復元エラー：${validated.error}`,
+      };
+      showToast('不正なバックアップファイルです', 'error');
+      render();
+      return;
+    }
+
+    state.cards = validated.cards;
+    state.queue = validated.queue;
+    state.clearedIds = validated.clearedIds;
+    state.meta = saveCards(state.cards, validated.meta.cardsSource, validated.meta.schemaVersion);
+    saveQueue(state.queue);
+    saveClearedIds(state.clearedIds);
+
+    state.lessonMode = 'stage';
+    state.quizAnswers = {};
+    state.quizChoiceOrders = {};
+    state.currentCardIndex = 0;
+    resetNoteForm();
+    const firstWithCards = STAGES.find((s) => getStageCards(s.id).length > 0);
+    if (firstWithCards) state.currentStageId = firstWithCards.id;
+
+    state.backupFeedback = {
+      type: 'success',
+      message: `✅ ${file.name} から復元しました（カード ${state.cards.length}枚 / 旅ノート ${state.queue.length}件 / クリア ${state.clearedIds.size}件）。`,
+    };
+    showToast('バックアップから全データを復元しました ✓', 'success');
+    render();
+  } catch (err) {
+    state.backupFeedback = {
+      type: 'error',
+      message: `バックアップの読み込みに失敗しました：${err.message}`,
+    };
+    showToast('バックアップの読み込みに失敗しました', 'error');
     render();
   }
 }
@@ -1539,12 +1656,12 @@ function attachEvents() {
         const entryId = target.dataset.entryId;
         const item = state.queue.find((q) => q.entry_id === entryId);
         if (!item) return;
-        item.status = item.status === 'processed' ? 'pending' : 'processed';
+        item.status = isQueueItemDone(item) ? 'pending' : 'done';
         saveQueue(state.queue);
         showToast(
-          item.status === 'processed'
-            ? '「処理済」にしました（queue.json出力対象外）'
-            : '「未処理」に戻しました（queue.json出力対象）'
+          isQueueItemDone(item)
+            ? '「処理済 (done)」にしました（queue.json出力対象外）'
+            : '「未処理 (pending)」に戻しました（queue.json出力対象）'
         );
         render();
         break;
@@ -1573,13 +1690,80 @@ function attachEvents() {
         const pending = getPendingQueueItems();
         if (pending.length === 0) return;
         const confirmed = window.confirm(
-          `未処理の旅ノート ${pending.length} 件をすべて「処理済（processed）」に変更しますか？（ノート自体は履歴として残ります）`
+          `未処理の旅ノート ${pending.length} 件をすべて「処理済み（done）」に変更しますか？（履歴は残りますが、次回の queue.json 出力対象から除外されます）`
         );
         if (!confirmed) return;
-        state.queue = state.queue.map((item) => ({ ...item, status: 'processed' }));
+        state.queue = state.queue.map((item) =>
+          isQueueItemDone(item) ? item : { ...item, status: 'done' }
+        );
         saveQueue(state.queue);
-        showToast(`${pending.length} 件を「処理済」にしました ✓`, 'success');
+        showToast(`${pending.length} 件を「処理済み (done)」にしました ✓`, 'success');
         render();
+        break;
+      }
+
+      case 'clear-queue': {
+        if (state.queue.length === 0) return;
+        const confirmed = window.confirm(
+          `保存済みの旅ノート全 ${state.queue.length} 件をすべてクリア（削除）しますか？この操作は取り消せません。`
+        );
+        if (!confirmed) return;
+        state.queue = [];
+        resetNoteForm();
+        saveQueue(state.queue);
+        showToast('旅ノートキューをすべてクリアしました');
+        render();
+        break;
+      }
+
+      case 'export-backup': {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+        const payload = buildFullBackupPayload({
+          cards: state.cards,
+          queue: state.queue,
+          clearedIds: state.clearedIds,
+          meta: state.meta,
+        });
+        downloadJsonFile(`travel-english-backup-${ymd}.json`, payload);
+        state.backupFeedback = {
+          type: 'success',
+          message: `💾 全データバックアップ（travel-english-backup-${ymd}.json）を書き出しました。`,
+        };
+        showToast('全データバックアップを保存しました 💾', 'success');
+        render();
+        break;
+      }
+
+      case 'factory-reset': {
+        const confirmed = window.confirm(
+          'アプリ内の全データ（取り込んだ教材カード・マイ旅ノート・学習進捗）を初期状態へ戻しますか？事前に「全バックアップ」の保存をおすすめします。'
+        );
+        if (!confirmed) return;
+        try {
+          const fresh = await resetAllToInitialState();
+          state.cards = fresh.cards;
+          state.queue = fresh.queue;
+          state.clearedIds = fresh.clearedIds;
+          state.meta = fresh.meta;
+          state.lessonMode = 'stage';
+          state.quizAnswers = {};
+          state.quizChoiceOrders = {};
+          state.currentCardIndex = 0;
+          state.importFeedback = null;
+          state.backupFeedback = {
+            type: 'success',
+            message: '全データを初期状態にリセットしました。',
+          };
+          resetNoteForm();
+          const firstWithCards = STAGES.find((s) => getStageCards(s.id).length > 0);
+          if (firstWithCards) state.currentStageId = firstWithCards.id;
+          showToast('すべて初期状態に戻しました');
+          render();
+        } catch (err) {
+          showToast(`初期化に失敗しました：${err.message}`, 'error');
+        }
         break;
       }
 
@@ -1649,6 +1833,12 @@ function attachEvents() {
     if (target.id === 'import-cards-input') {
       const file = target.files?.[0];
       handleImportFile(file);
+      target.value = '';
+      return;
+    }
+    if (target.id === 'import-backup-input') {
+      const file = target.files?.[0];
+      handleBackupRestoreFile(file);
       target.value = '';
     }
   });

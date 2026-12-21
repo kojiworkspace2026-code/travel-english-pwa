@@ -253,7 +253,11 @@ export function validateLessonCardsPayload(parsed) {
   return { ok: true, cards: normalized };
 }
 
-function normalizeQueueItems(parsed) {
+export function isQueueItemDone(item) {
+  return item?.status === 'done' || item?.status === 'processed';
+}
+
+export function normalizeQueueItems(parsed) {
   const items = Array.isArray(parsed) ? parsed : parsed?.items;
   if (!Array.isArray(items)) return [];
 
@@ -274,7 +278,7 @@ function normalizeQueueItems(parsed) {
       raw_text: String(item.raw_text ?? '').trim(),
       user_memo: String(item.user_memo ?? '').trim(),
       location_tag: String(item.location_tag ?? '').trim(),
-      status: item.status === 'processed' ? 'processed' : 'pending',
+      status: item.status === 'done' || item.status === 'processed' ? item.status : 'pending',
     }));
 }
 
@@ -411,11 +415,68 @@ export function saveClearedIds(clearedSet) {
 }
 
 export function buildQueueExportPayload(queue) {
-  const pendingItems = queue.filter((item) => item.status !== 'processed');
+  const pendingItems = queue.filter((item) => !isQueueItemDone(item));
   return {
     schema_version: '1.0',
     items: pendingItems,
   };
+}
+
+export function buildFullBackupPayload({ cards, queue, clearedIds, meta }) {
+  return {
+    backup_version: '1.0',
+    app: 'Travel English PWA',
+    exported_at: formatLocalIsoTimestamp(),
+    cards,
+    queue,
+    cleared_ids: Array.from(clearedIds),
+    meta: meta || { cardsSource: 'sample', schemaVersion: '1.0', updatedAt: formatLocalIsoTimestamp() },
+  };
+}
+
+export function validateFullBackupPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      ok: false,
+      error: 'バックアップJSONの形式が正しくありません。',
+    };
+  }
+  if (!Array.isArray(parsed.cards) || !Array.isArray(parsed.queue)) {
+    return {
+      ok: false,
+      error: 'バックアップファイルに「cards」または「queue」配列が見つかりません。',
+    };
+  }
+
+  const cardsResult = validateLessonCardsPayload({
+    schema_version: parsed.meta?.schemaVersion || '1.0',
+    cards: parsed.cards,
+  });
+  if (!cardsResult.ok) {
+    return {
+      ok: false,
+      error: `バックアップ内の教材カード検証エラー：${cardsResult.error}`,
+    };
+  }
+
+  const queue = normalizeQueueItems(parsed.queue);
+  const clearedIds = new Set(
+    Array.isArray(parsed.cleared_ids)
+      ? parsed.cleared_ids.filter((id) => typeof id === 'string' && id.trim().length > 0)
+      : []
+  );
+  const meta = {
+    cardsSource: parsed.meta?.cardsSource === 'imported' ? 'imported' : 'sample',
+    schemaVersion: String(parsed.meta?.schemaVersion ?? '1.0'),
+    updatedAt: formatLocalIsoTimestamp(),
+  };
+
+  return { ok: true, cards: cardsResult.cards, queue, clearedIds, meta };
+}
+
+export async function resetAllToInitialState() {
+  Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+  return loadInitialData();
 }
 
 export function downloadJsonFile(filename, dataObj) {

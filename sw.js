@@ -1,4 +1,4 @@
-const CACHE_NAME = 'travel-english-pwa-v7';
+const CACHE_NAME = 'travel-english-pwa-v8';
 
 const STATIC_ASSETS = [
   './',
@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   './js/speech.js',
   './js/app.js',
   './icons/icon.svg',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './data/lesson_cards.json',
